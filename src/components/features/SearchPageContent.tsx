@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { toISODate } from '@/lib/utils';
+import { cn, toISODate } from '@/lib/utils';
 import { parseISODay } from '@/lib/format';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -144,7 +144,17 @@ export default function SearchPageContent() {
   const showList = viewMode === 'list' || viewMode === 'split';
 
   return (
-    <div className="flex flex-col h-screen bg-[#FFFEF9]">
+    // Below lg the list view scrolls the whole page, so the search strip
+    // (four stacked pills on a phone, ~270px) scrolls away with the results
+    // instead of staying pinned under the navbar. From lg up, and in map view
+    // (which needs a fixed-height box for the map), the page stays one
+    // screen tall and only the results column scrolls.
+    <div
+      className={cn(
+        'flex flex-col bg-[#FFFEF9]',
+        viewMode === 'list' ? 'min-h-screen lg:h-screen' : 'h-screen',
+      )}
+    >
       <Navbar />
 
       {/* Search bar strip */}
@@ -177,7 +187,7 @@ export default function SearchPageContent() {
       )}
 
       {viewMode === 'list' && (
-        <div className="flex-1 overflow-y-auto flex flex-col">
+        <div className="flex-1 lg:overflow-y-auto flex flex-col">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
             <div className="flex gap-6 items-start">
               <div className="hidden lg:block">
