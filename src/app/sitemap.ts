@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { SITE_URL } from "@/lib/site";
-import { DESTINATIONS, MIN_INDEXABLE_LISTINGS } from "@/lib/destinations";
-import { getDestinationCounts } from "@/lib/services/destinationStays";
+import { getAllDestinations } from "@/lib/services/destinationStays";
 
 // Regenerated hourly. Listing rows come from the database; if it can't be
 // reached (e.g. during a build without credentials) the static pages still ship.
@@ -47,9 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const counts = await getDestinationCounts();
-    for (const d of DESTINATIONS) {
-      if ((counts[d.slug] ?? 0) >= MIN_INDEXABLE_LISTINGS) {
+    for (const d of await getAllDestinations()) {
+      if (d.indexable) {
         pages.push({ url: `${SITE}/stays/${d.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
       }
     }

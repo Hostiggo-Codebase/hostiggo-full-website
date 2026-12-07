@@ -8,17 +8,17 @@ import JsonLd from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { formatINR } from "@/lib/format";
 import {
-  DESTINATIONS,
-  DESTINATIONS_BY_SLUG,
   MIN_INDEXABLE_LISTINGS,
   type Destination,
 } from "@/lib/destinations";
-import { getDestinationStays } from "@/lib/services/destinationStays";
+import { getAllDestinations, getDestinationStays } from "@/lib/services/destinationStays";
 
 // Live inventory: counts and prices come from the database.
 export const revalidate = 600;
 
 type Props = { params: Promise<{ slug: string }> };
+
+const placeLabel = (d: Destination) => (d.kind === "state" ? d.name : `${d.name}, ${d.state}`);
 
 const rupees = (n: number) => formatINR(Math.round(n)).replace(/\.00$/, "");
 
@@ -45,15 +45,15 @@ function faqFor(d: Destination, count: number, from: number) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const d = DESTINATIONS_BY_SLUG[slug];
+  const d = (await getAllDestinations()).find((x) => x.slug === slug);
   if (!d) return { title: "Destination not found", robots: { index: false } };
   const stays = await getDestinationStays(d);
   const from = stays[0]?.nightlyFrom ?? 0;
-  const title = `Homestays in ${d.name}, ${d.state}`;
+  const title = `Homestays in ${placeLabel(d)}`;
   const description =
     stays.length > 0
       ? `Book ${stays.length} homestays in ${d.name} from ${rupees(from)} a night, all taxes included. Real photos, clear cancellation terms and secure Razorpay payments.`
-      : `Homestays in ${d.name}, ${d.state} on ${SITE_NAME}.`;
+      : `Homestays in ${placeLabel(d)} on ${SITE_NAME}.`;
   const indexable = stays.length >= MIN_INDEXABLE_LISTINGS;
   const cover = stays[0]?.image;
   return {
@@ -68,15 +68,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DestinationPage({ params }: Props) {
   const { slug } = await params;
-  const d = DESTINATIONS_BY_SLUG[slug];
+  const all = await getAllDestinations();
+  const d = all.find((x) => x.slug === slug);
   if (!d) notFound();
 
   const stays = await getDestinationStays(d);
   const from = stays[0]?.nightlyFrom ?? 0;
   const faqs = stays.length ? faqFor(d, stays.length, from) : [];
-  const related = d.related
-    .map((s) => DESTINATIONS_BY_SLUG[s])
-    .filter((x): x is Destination => !!x);
+  // Internal links: a state page links to its city pages; a city page links to
+  // its state page and neighbouring destinations. Only pages that really exist.
+  const bySlug = new Map(all.map((x) => [x.slug, x]));
+  const linked =
+    d.kind === "state"
+      ? all.filter((x) => x.kind !== "state" && x.state === d.state)
+      : [
+          ...all.filter((x) => x.kind === "state" && x.state === d.state),
+          ...d.related.map((s) => bySlug.get(s)).filter((x) => !!x),
+        ];
+  const related = linked.filter((x) => x!.indexable) as Destination[];
   const pageUrl = `${SITE_URL}/stays/${slug}`;
   const to = stays.length ? Math.max(...stays.map((s) => s.nightlyFrom)) : 0;
   const guestCaps = stays.map((s) => s.guests).filter((g): g is number => !!g);
@@ -99,7 +108,7 @@ export default async function DestinationPage({ params }: Props) {
         "@type": "CollectionPage",
         "@id": pageUrl,
         url: pageUrl,
-        name: `Homestays in ${d.name}, ${d.state}`,
+        name: `Homestays in ${placeLabel(d)}`,
         inLanguage: "en-IN",
         dateModified: isoToday,
         isPartOf: { "@id": `${SITE_URL}/#website` },
@@ -144,7 +153,7 @@ export default async function DestinationPage({ params }: Props) {
         </nav>
 
         <h1 className="text-[28px] sm:text-[36px] font-bold text-[#111827] leading-tight">
-          Homestays in {d.name}, {d.state}
+          Homestays in {placeLabel(d)}
         </h1>
         {stays.length > 0 ? (
           <p className="mt-3 text-[16px] text-gray-700 max-w-[760px]">
@@ -232,6 +241,7 @@ export default async function DestinationPage({ params }: Props) {
           )}
         </section>
 
+        {d.knownFor.length > 0 ? (
         <section aria-labelledby="about-heading" className="mt-12 max-w-[760px]">
           <h2 id="about-heading" className="text-[22px] font-semibold text-[#111827] mb-3">
             Why stay in {d.name}
@@ -242,6 +252,7 @@ export default async function DestinationPage({ params }: Props) {
             ))}
           </ul>
         </section>
+        ) : null}
 
         {faqs.length > 0 ? (
           <section aria-labelledby="faq-heading" className="mt-12 max-w-[760px]">

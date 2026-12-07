@@ -1,5 +1,6 @@
 'use client';
 
+import { MIN_DESCRIPTION_LENGTH, descriptionShortfall } from '@/lib/listingText';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -230,6 +231,11 @@ export default function AiReviewPage() {
     if (!edit.title.trim() || !edit.description.trim()) {
       toast.error('Add a title and description before continuing.');
       setActiveSection(!edit.title.trim() ? 'Basic Information' : 'Description');
+      return;
+    }
+    if (descriptionShortfall(edit.description) > 0) {
+      toast.error(`Make the description at least ${MIN_DESCRIPTION_LENGTH} characters before continuing.`);
+      setActiveSection('Description');
       return;
     }
     const updated = listings.map((l, i) => (i === activeIndex ? commitEditable(l, edit) : l));

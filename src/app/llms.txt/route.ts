@@ -1,6 +1,5 @@
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SUPPORT_EMAIL, COMPANY_LEGAL_NAME } from "@/lib/site";
-import { DESTINATIONS, MIN_INDEXABLE_LISTINGS } from "@/lib/destinations";
-import { getDestinationCounts } from "@/lib/services/destinationStays";
+import { getAllDestinations } from "@/lib/services/destinationStays";
 
 // llms.txt: a plain-text map of the site for AI assistants and answer engines
 // (https://llmstxt.org). Everything here points at pages that exist and facts
@@ -8,14 +7,15 @@ import { getDestinationCounts } from "@/lib/services/destinationStays";
 export const revalidate = 3600;
 
 export async function GET() {
-  let counts: Record<string, number> = {};
+  let all: Awaited<ReturnType<typeof getAllDestinations>> = [];
   try {
-    counts = await getDestinationCounts();
+    all = await getAllDestinations();
   } catch {
     // Static sections below still ship if the database is unreachable.
   }
-  const destinations = DESTINATIONS.filter((d) => (counts[d.slug] ?? 0) >= MIN_INDEXABLE_LISTINGS)
-    .map((d) => `- [Homestays in ${d.name}, ${d.state}](${SITE_URL}/stays/${d.slug}): ${counts[d.slug]} stays`)
+  const destinations = all
+    .filter((d) => d.indexable)
+    .map((d) => `- [Homestays in ${d.name}${d.kind === "state" ? "" : `, ${d.state}`}](${SITE_URL}/stays/${d.slug}): ${d.count} stays`)
     .join("\n");
 
   const body = `# ${SITE_NAME}
