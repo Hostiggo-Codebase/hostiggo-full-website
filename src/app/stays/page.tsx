@@ -5,22 +5,21 @@ import Footer from "@/components/layout/Footer";
 import JsonLd from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { formatINR } from "@/lib/format";
-import { DESTINATIONS, MIN_INDEXABLE_LISTINGS } from "@/lib/destinations";
-import { getDestinationCounts, getDestinationStays } from "@/lib/services/destinationStays";
+import { getAllDestinations, getDestinationStays } from "@/lib/services/destinationStays";
 
 export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: "Homestays by destination in India",
-  description: `Browse homestays across India by destination: Bhopal, Jaipur, Shimla, Varanasi, Dehradun and more. Real prices, clear cancellation terms, secure payments on ${SITE_NAME}.`,
+  description: `Browse homestays across India by destination: Bhopal, Gurugram, Shimla, Goa, Jaipur and more. Real prices, clear cancellation terms, secure payments on ${SITE_NAME}.`,
   alternates: { canonical: "/stays" },
 };
 
 export default async function StaysHubPage() {
-  const counts = await getDestinationCounts();
-  const live = DESTINATIONS.filter((d) => (counts[d.slug] ?? 0) >= MIN_INDEXABLE_LISTINGS).sort(
-    (a, b) => (counts[b.slug] ?? 0) - (counts[a.slug] ?? 0),
-  );
+  // States first, then cities, each by number of stays.
+  const live = (await getAllDestinations())
+    .filter((d) => d.indexable)
+    .sort((a, b) => Number(b.kind === "state") - Number(a.kind === "state") || b.count - a.count);
   const froms = await Promise.all(live.map(async (d) => (await getDestinationStays(d))[0]?.nightlyFrom ?? 0));
 
   const schema = {
@@ -56,9 +55,9 @@ export default async function StaysHubPage() {
             <li key={d.slug}>
               <Link href={`/stays/${d.slug}`} className="block h-full bg-white rounded-[20px] border border-gray-100 p-5 shadow-sm hover:shadow-md transition-shadow">
                 <h2 className="text-[18px] font-semibold text-[#111827]">Homestays in {d.name}</h2>
-                <p className="text-[13px] text-gray-500">{d.state}</p>
+                <p className="text-[13px] text-gray-500">{d.kind === "state" ? "Whole state" : d.state}</p>
                 <p className="mt-3 text-[14px] text-gray-700">
-                  {counts[d.slug]} stays
+                  {d.count} stays
                   {froms[i] ? <> · from {formatINR(Math.round(froms[i])).replace(/\.00$/, "")} / night</> : null}
                 </p>
               </Link>

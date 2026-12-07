@@ -8,6 +8,8 @@ export const MIN_INDEXABLE_LISTINGS = 3;
 
 export type Destination = {
   slug: string;
+  /** "state" pages gather every stay in a state; the default is a city page. */
+  kind?: "city" | "state";
   /** Display name used in headings and titles. */
   name: string;
   /** `locations.district` value(s) that feed this page (case-insensitive). */
@@ -122,3 +124,129 @@ export const DESTINATIONS: Destination[] = [
 export const DESTINATIONS_BY_SLUG: Record<string, Destination> = Object.fromEntries(
   DESTINATIONS.map((d) => [d.slug, d]),
 );
+
+// Hand-written copy for state pages. A state without an entry here still gets a
+// page once it has enough stays, with a plain factual summary.
+const STATE_COPY: Record<string, { summary: string; knownFor: string[] }> = {
+  Goa: {
+    summary:
+      "Goa is India's smallest state by area, on the west coast, known for its beaches, Portuguese-era churches and relaxed pace.",
+    knownFor: ["Beaches in North and South Goa", "The churches of Old Goa", "Goan seafood and cuisine"],
+  },
+  "Madhya Pradesh": {
+    summary:
+      "Madhya Pradesh sits in the middle of India and is known for its historic temples and stupas, lake cities and tiger reserves.",
+    knownFor: ["Khajuraho temples and the Sanchi Stupa", "Bhopal's lakes", "Tiger reserves such as Kanha and Bandhavgarh"],
+  },
+  "Himachal Pradesh": {
+    summary:
+      "Himachal Pradesh is a mountain state in the western Himalaya, popular for hill-station breaks, pine forests and cool summers.",
+    knownFor: ["Hill stations such as Shimla and Manali", "Apple orchards", "Forest walks and mountain views"],
+  },
+  Uttarakhand: {
+    summary:
+      "Uttarakhand is a Himalayan state with river towns on the Ganga, hill stations and national parks.",
+    knownFor: ["Rishikesh and Haridwar on the Ganga", "Nainital and Mussoorie", "Jim Corbett National Park"],
+  },
+  Rajasthan: {
+    summary:
+      "Rajasthan is India's largest state by area, known for its forts, palaces, old cities and the Thar Desert.",
+    knownFor: ["Forts and palaces", "Old-city bazaars", "The Thar Desert"],
+  },
+  "Uttar Pradesh": {
+    summary:
+      "Uttar Pradesh in north India is home to the Taj Mahal, the ghats of Varanasi and many pilgrimage towns.",
+    knownFor: ["The Taj Mahal in Agra", "The ghats of Varanasi", "Mathura and Vrindavan"],
+  },
+};
+
+/** A state page is a near-duplicate when one city page already holds this share of its stays. */
+export const DUPLICATE_SHARE = 0.9;
+
+export type StayPlace = { district?: string | null; state?: string | null };
+
+export type ResolvedDestination = Destination & { count: number; indexable: boolean };
+
+const norm = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
+
+export const slugify = (name: string) =>
+  name.trim().toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+const titleCase = (name: string) => name.trim().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+/** Does a stay at this district/state belong on the destination's page? */
+export function stayBelongs(d: Destination, place: StayPlace): boolean {
+  if (d.kind === "state") return norm(place.state) === norm(d.state);
+  if (!d.districts.some((x) => norm(x) === norm(place.district))) return false;
+  // The same district name can exist in two states.
+  return !place.state || norm(place.state) === norm(d.state);
+}
+
+/**
+ * Every destination page the site should have, given where the live stays are:
+ * the hand-written cities, a page for any other district that has reached
+ * MIN_INDEXABLE_LISTINGS, and a page per state with enough stays that is not
+ * just a copy of one of its city pages. Pure, so it is unit-tested.
+ */
+export function buildDestinations(places: StayPlace[]): ResolvedDestination[] {
+  const countFor = (d: Destination) => places.filter((p) => stayBelongs(d, p)).length;
+  const withCount = (d: Destination): ResolvedDestination => {
+    const count = countFor(d);
+    return { ...d, count, indexable: count >= MIN_INDEXABLE_LISTINGS };
+  };
+
+  const cities = DESTINATIONS.map(withCount);
+  const taken = new Set(cities.map((c) => c.slug));
+  const stateSlugs = new Set(places.map((p) => slugify(p.state ?? "")));
+
+  // Districts nobody wrote a page for, once they have enough stays. A district
+  // named like a state ("Goa", "Delhi") is left to the state page.
+  for (const p of places) {
+    const district = (p.district ?? "").trim();
+    const state = (p.state ?? "").trim();
+    if (!district || !state) continue;
+    if (cities.some((c) => stayBelongs(c, p))) continue;
+    const slug = slugify(district);
+    if (!slug || taken.has(slug) || stateSlugs.has(slug)) continue;
+    const name = titleCase(district);
+    const city = withCount({
+      slug,
+      name,
+      districts: [district],
+      state,
+      summary: `${name} is in ${state}. Browse the homestays listed there, with all-in nightly prices.`,
+      knownFor: [],
+      related: [],
+    });
+    if (!city.indexable) continue;
+    cities.push(city);
+    taken.add(slug);
+  }
+
+  const states: ResolvedDestination[] = [];
+  for (const state of [...new Set(places.map((p) => (p.state ?? "").trim()).filter(Boolean))]) {
+    const slug = slugify(state);
+    if (!slug || taken.has(slug)) continue;
+    const copy = STATE_COPY[state];
+    const page = withCount({
+      slug,
+      kind: "state",
+      name: state,
+      districts: [],
+      state,
+      summary: copy?.summary ?? `Browse homestays listed across ${state}, with all-in nightly prices.`,
+      knownFor: copy?.knownFor ?? [],
+      related: [],
+    });
+    if (!page.indexable) continue;
+    const biggestCity = Math.max(
+      0,
+      ...cities.filter((c) => norm(c.state) === norm(state)).map((c) => c.count),
+    );
+    if (biggestCity >= page.count * DUPLICATE_SHARE) continue;
+    states.push(page);
+    taken.add(slug);
+  }
+
+  return [...cities, ...states];
+}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Lightbulb, PlusCircle, Sparkles } from 'lucide-react';
 import WizardShell from '../_components/WizardShell';
 import { useListingDraft } from '@/context/ListingDraftContext';
+import { MAX_DESCRIPTION_LENGTH, MIN_DESCRIPTION_LENGTH, descriptionShortfall } from '@/lib/listingText';
 
 const SUGGESTIONS = [
   {
@@ -19,6 +20,8 @@ export default function DetailsPage() {
   const [title, setTitle] = useState(draft.title ?? '');
   const [desc, setDesc] = useState(draft.description ?? '');
 
+  const missing = descriptionShortfall(desc);
+
   // Persist to the wizard draft as the host types.
   useEffect(() => {
     update({ title, description: desc });
@@ -30,7 +33,7 @@ export default function DetailsPage() {
       step={9}
       title="Describe your property"
       subtitle="Share what guests can expect during their stay"
-      nextDisabled={!title.trim()}
+      nextDisabled={!title.trim() || missing > 0}
     >
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left: inputs */}
@@ -54,6 +57,9 @@ export default function DetailsPage() {
                 {title.length}/50
               </span>
             </div>
+            <p className="text-xs text-gray-500">
+              Include your area or a nearby landmark so your title stands out, e.g. &quot;2BHK near Upper Lake, Bhopal&quot;.
+            </p>
           </div>
 
           {/* Description Section */}
@@ -64,15 +70,20 @@ export default function DetailsPage() {
             <textarea
               id="property-desc"
               rows={6}
-              maxLength={500}
+              maxLength={MAX_DESCRIPTION_LENGTH}
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Tell guests about your space, neighborhood, and amenities..."
               className="w-full bg-white border border-gray-300 rounded-xl p-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-figma-navy focus:border-transparent transition-all outline-none resize-none min-h-[150px]"
             />
-            <div className="flex justify-end">
+            <div className="flex justify-between gap-3">
+              <span className="text-xs text-gray-500" aria-live="polite">
+                {missing > 0
+                  ? `Write at least ${MIN_DESCRIPTION_LENGTH} characters (${missing} to go): the area, nearby places, and who it suits.`
+                  : 'Looks good.'}
+              </span>
               <span className="text-xs text-gray-400 font-medium">
-                {desc.length}/500
+                {desc.length}/{MAX_DESCRIPTION_LENGTH}
               </span>
             </div>
           </div>
