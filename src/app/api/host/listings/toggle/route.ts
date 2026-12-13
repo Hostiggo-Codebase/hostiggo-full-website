@@ -33,10 +33,22 @@ export async function PATCH(req: NextRequest) {
     // be switched back on from the pause toggle.
     let payoutBlockers: PayoutBlocker[] = [];
     if (isActive) {
-      // A host may resume a listing before payouts are set up. It is shown to
-      // guests, but bookings are refused until the host can be paid (see
-      // validateAndPriceBooking), so we nudge the host to finish setup below.
+      // A listing is only visible to guests while its host can be paid. Until
+      // payouts are complete it stays in "Pending payout", and goes live by
+      // itself once they are (the database enforces this too, see
+      // 20261213000001_pending_payout_listings.sql), so refuse here with what is
+      // still missing instead of pretending the switch worked.
       payoutBlockers = (await getHostPayoutReadiness(authedUserId)).blockers;
+      if (payoutBlockers.length > 0) {
+        return NextResponse.json(
+          {
+            error: `Your listing goes live as soon as your payout setup is complete. Next step: ${PAYOUT_BLOCKER_MESSAGES[payoutBlockers[0]]}.`,
+            code: "PAYOUT_NOT_READY",
+            blockers: payoutBlockers,
+          },
+          { status: 409 },
+        );
+      }
       const { data: row, error: rowErr } = await supabaseAdmin
         .from("listings")
         .select("delisted_at")
@@ -67,26 +79,11 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
 
-    const payoutPending = isActive && payoutBlockers.length > 0;
-    if (payoutPending) {
-      const { notify } = await import("@/lib/services/notifications");
-      await notify({
-        userId: authedUserId,
-        type: "host_onboarding",
-        category: "account",
-        title: "Set up payouts to receive bookings",
-        message: `${data[0].title} is live, but guests can't book it until you set up payouts. ${PAYOUT_BLOCKER_MESSAGES[payoutBlockers[0]]} to get started.`,
-        metadata: { listing_id: data[0].listing_id, property_id: data[0].listing_id, payout_blockers: payoutBlockers },
-      });
-    }
-
     return NextResponse.json({
       data: {
         listingId: data[0].listing_id,
         isActive: data[0].is_active,
         title: data[0].title,
-        payoutPending,
-        payoutBlockers,
       },
     });
   } catch (err: any) {
