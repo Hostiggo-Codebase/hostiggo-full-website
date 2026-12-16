@@ -40,6 +40,10 @@ export function UserAvatar({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        // A photo that failed before hydration never fires onError.
+        ref={(img) => {
+          if (img?.complete && !img.naturalWidth) setFailed(true);
+        }}
         src={src}
         alt={name ?? ''}
         style={style}

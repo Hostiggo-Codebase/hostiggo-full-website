@@ -83,6 +83,9 @@ export default function SearchPageContent() {
     }
     const urlSort = searchParams?.get('sort');
     if (urlSort) setSort(urlSort as SortOption);
+    // The context only searches when something changes, so a plain /search
+    // ("All destinations") has to ask for its first results itself.
+    if (!dest && !location.query) refresh();
     hydratedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -212,6 +215,7 @@ export default function SearchPageContent() {
                       </h2>
                       <button
                         onClick={() => setMobileSidebar(false)}
+                        aria-label="Close filters"
                         className="p-1.5 rounded-lg hover:bg-gray-100"
                       >
                         <X className="w-4 h-4" />
@@ -269,7 +273,7 @@ export default function SearchPageContent() {
       {/* Floating Toggle Button */}
       <button
         onClick={() => setViewMode((v) => (v === 'map' ? 'list' : 'map'))}
-        className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[1000] bg-gray-900 text-white px-5 py-3 rounded-full font-bold shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:bg-gray-800 hover:-translate-y-1 active:scale-95 transition-all flex items-center gap-2"
+        className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[90] bg-figma-navy text-white px-5 py-3 rounded-full font-bold shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:bg-figma-navy/90 hover:-translate-y-1 active:scale-95 transition-all flex items-center gap-2"
       >
         {viewMode === 'map' ? (
           <>

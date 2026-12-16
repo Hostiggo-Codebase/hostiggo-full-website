@@ -122,10 +122,10 @@ function FilterDropdown({
     <div ref={dropdownRef} className="relative">
       <button
         onClick={() => onOpenChange(!open)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-blue-300 bg-[#E6F4FE] px-4 text-sm font-medium text-blue-500 transition-colors"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-figma-navy/30 bg-[#E6F4FE] px-4 text-sm font-medium text-figma-navy transition-colors"
       >
         {filter === 'primary' ? primaryLabel : FILTER_LABELS[filter]}
-        <ChevronDown className="h-3.5 w-3.5 text-blue-500" />
+        <ChevronDown className="h-3.5 w-3.5 text-figma-navy" />
       </button>
 
       {open && (
@@ -835,10 +835,10 @@ export default function ChatWorkspace({
               <button
                 onClick={() => setUnreadOnly((value) => !value)}
                 className={cn(
-                  'h-8 rounded-full border border-blue-300 px-4 text-sm font-medium transition-colors text-blue-500',
+                  'h-8 rounded-full border border-figma-navy/30 px-4 text-sm font-medium transition-colors text-figma-navy',
                   unreadOnly
                     ? 'bg-[#E6F4FE]'
-                    : 'bg-white hover:bg-blue-50/40',
+                    : 'bg-white hover:bg-figma-navy/5',
                 )}
               >
                 Unread

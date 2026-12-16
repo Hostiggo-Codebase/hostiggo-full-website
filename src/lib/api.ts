@@ -84,12 +84,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const first = <T>(value: T | T[] | null | undefined): T | undefined =>
   Array.isArray(value) ? value[0] : value ?? undefined;
 
+// The host's chosen cover always comes first; the database returns no fixed order.
 const mediaUrls = (row: any): string[] => {
   const media = row?.listing_media ?? row?.media ?? [];
   const urls = Array.isArray(media)
     ? media.map((item: any) => item?.media_url).filter(Boolean)
     : [];
-  const cover = row?.cover_image_url || row?.cover_photo_url || row?.image;
+  const cover =
+    (Array.isArray(media) && media.find((item: any) => item?.is_cover)?.media_url) ||
+    row?.cover_image_url ||
+    row?.cover_photo_url ||
+    row?.image;
   return [...new Set([cover, ...urls].filter(Boolean))];
 };
 
@@ -192,7 +197,8 @@ const buildHost = (row: any): Host => ({
   joinDate: row?.host?.joinDate ?? "",
   responseRate: row?.host?.responseRate != null ? Number(row.host.responseRate) : undefined,
   responseTime: row?.host?.responseTime ?? undefined,
-  isSuperhost: Boolean(row?.host?.is_verified),
+  isVerified: Boolean(row?.host?.is_verified),
+  bio: row?.host?.about ?? undefined,
 });
 
 export function mapListingToProperty(input: any): Property {

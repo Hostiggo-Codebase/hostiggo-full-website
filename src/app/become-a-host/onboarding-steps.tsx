@@ -5,8 +5,8 @@ export default function OnboardingSteps() {
   return (
     <section className="bg-[#F4F9FD] py-16 px-8 relative overflow-hidden">
       {/* Decorative blurred circles */}
-      <div className="absolute top-10 left-10 w-64 h-64 bg-blue-200 blur-3xl opacity-50 rounded-full -z-10"></div>
-      <div className="absolute bottom-10 right-10 w-80 h-80 bg-blue-300 blur-3xl opacity-50 rounded-full -z-10"></div>
+      <div className="absolute top-10 left-10 w-64 h-64 bg-figma-navy/20 blur-3xl opacity-50 rounded-full -z-10"></div>
+      <div className="absolute bottom-10 right-10 w-80 h-80 bg-figma-navy/30 blur-3xl opacity-50 rounded-full -z-10"></div>
 
       <div className="max-w-7xl mx-auto">
         <h2 className="text-3xl md:text-4xl font-bold mb-3 text-center text-gray-900">

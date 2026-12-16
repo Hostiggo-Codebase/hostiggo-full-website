@@ -131,7 +131,7 @@ function CalendarMonth({
             key={d}
             className={cn(
               "text-center text-xs font-semibold py-0.5 sm:py-1",
-              i >= 5 ? "text-blue-500" : "text-gray-400"
+              i >= 5 ? "text-figma-navy" : "text-gray-400"
             )}
           >
             {d}

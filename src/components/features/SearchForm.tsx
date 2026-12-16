@@ -565,7 +565,7 @@ export default function SearchForm() {
             className="w-4 h-4 text-gray-600 flex-shrink-0"
             strokeWidth={1.5}
           />
-          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-[16px] font-medium text-gray-800">
+          <div className="min-w-0 flex-1 flex items-center gap-1.5 whitespace-nowrap text-[14px] sm:text-[16px] font-medium text-gray-800">
             <span>{plural(guests.adults, "Adult")}</span>
             <span className="text-gray-400">•</span>
             <span>{plural(guests.rooms, "Room")}</span>

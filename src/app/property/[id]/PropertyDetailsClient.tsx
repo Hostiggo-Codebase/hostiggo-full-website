@@ -22,7 +22,6 @@ import WishlistPicker from '@/components/features/WishlistPicker';
 import {
   AlertTriangle,
   ArrowUpDown,
-  Award,
   Bath,
   BedDouble,
   BriefcaseMedical,
@@ -43,7 +42,6 @@ import {
   Grid3x3,
   Heart,
   MapPin,
-  MessageSquare,
   Microwave,
   Mountain,
   ParkingCircle,
@@ -51,6 +49,7 @@ import {
   Share2,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Snowflake,
   Star,
   Trees,
@@ -658,124 +657,6 @@ function WriteReview({
           className="px-6 py-2.5 bg-figma-navy text-white rounded-xl font-bold text-[13px] hover:bg-figma-navy/90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting ? "Submitting…" : "Submit review"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ── 6. Host Card ─────────────────────────────────────────────────────
-function HostCard({ host }: { host: Host }) {
-  const { isAuthenticated, userId } = useAuth();
-  const router = useRouter();
-
-  const handleMessageHost = () => {
-    if (!isAuthenticated || !userId) {
-      toast.error("Please sign in to message the host");
-      router.push(
-        `/signin?redirect=${encodeURIComponent(window.location.href)}`,
-      );
-      return;
-    }
-
-    // Navigate to chat page with host ID as query parameter
-    router.push(`/chat?hostId=${encodeURIComponent(host.id)}`);
-  };
-
-  return (
-    <div
-      className="bg-white rounded-2xl p-5"
-      style={{ boxShadow: "0 1px 8px rgba(0,0,0,0.07)" }}
-    >
-      <h2 className="text-[15px] font-bold text-gray-800 mb-4">
-        Meet your host
-      </h2>
-      <div className="flex items-start gap-4">
-        <div className="relative flex-shrink-0">
-          <UserAvatar
-            src={host.avatar}
-            name={host.name}
-            size={64}
-            className="rounded-full border-2 border-white shadow-md"
-          />
-          {host.isSuperhost && (
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow">
-              <Award className="w-3 h-3 text-white" />
-            </div>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-[15px] font-extrabold text-gray-800">
-              {host.name}
-            </h3>
-            {host.isSuperhost && (
-              <span className="text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-600 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Award className="w-2.5 h-2.5" /> Superhost
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-4 mt-1.5 flex-wrap">
-            <div className="flex items-center gap-1">
-              <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span className="text-[12px] font-bold text-gray-700">
-                {host.rating}
-              </span>
-            </div>
-            <div className="flex items-center gap-1 text-[12px] text-gray-500">
-              <Users className="w-3 h-3" /> {host.tripsHosted} trips hosted
-            </div>
-            <div className="flex items-center gap-1 text-[12px] text-gray-500">
-              <CalendarDays className="w-3 h-3" /> Joined {host.joinDate}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {host.bio && (
-        <p className="text-[13px] text-gray-600 leading-relaxed mt-3">
-          {host.bio}
-        </p>
-      )}
-
-      {(host.responseRate != null || host.responseTime) && (
-        <div className="grid grid-cols-2 gap-3 mt-4">
-          {host.responseRate != null && (
-            <div className="bg-gray-50 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <Shield className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-[11px] font-bold text-gray-600">
-                  Response rate
-                </span>
-              </div>
-              <p className="text-[14px] font-extrabold text-gray-800">
-                {host.responseRate}%
-              </p>
-            </div>
-          )}
-          {host.responseTime && (
-            <div className="bg-gray-50 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <Clock className="w-3.5 h-3.5 text-figma-navy" />
-                <span className="text-[11px] font-bold text-gray-600">
-                  Response time
-                </span>
-              </div>
-              <p className="text-[13px] font-bold text-gray-800 capitalize">
-                {host.responseTime}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="flex gap-2 mt-4">
-        <button
-          onClick={handleMessageHost}
-          className="flex-1 flex items-center justify-center gap-1.5 border border-gray-800 text-gray-800 hover:bg-gray-50 py-2.5 rounded-xl text-[13px] font-bold transition-colors"
-        >
-          <MessageSquare className="w-4 h-4" />
-          Message Host
         </button>
       </div>
     </div>
@@ -2209,13 +2090,13 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
                     Hosted by {property.host.name}
                   </p>
                   <p className="text-[13px] text-gray-500 mt-0.5 flex items-center gap-1.5">
-                    {property.host.isSuperhost && (
-                      <span className="font-bold text-rose-600 flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5" /> Superhost
+                    {property.host.isVerified && (
+                      <span className="font-bold text-figma-navy flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Verified host
                       </span>
                     )}
-                    {property.host.isSuperhost && <span>·</span>}
-                    <span>{property.host.tripsHosted} trips hosted</span>
+                    {property.host.isVerified && <span>·</span>}
+                    <span>{property.host.tripsHosted} {property.host.tripsHosted === 1 ? "trip" : "trips"} hosted</span>
                   </p>
                 </div>
               </Link>
@@ -2248,15 +2129,14 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
           </div>
 
           {/* Description */}
-          <div>
+          {property.description?.trim() && <div>
             <h2 className="text-type-poppins-semibold-24-140-03 text-gray-900 mb-4">
               About this space
             </h2>
             <p className="text-type-poppins-regular-16-128-03 text-gray-600 leading-relaxed max-w-4xl">
               {descIsLong && !descExpanded
-                ? `${(property.description ?? "").slice(0, 400)}…`
-                : (property.description ??
-                  `Experience the charm of ${property.city} in this beautifully curated ${property.propertyType.toLowerCase()}.`)}
+                ? `${property.description.slice(0, 400)}…`
+                : property.description}
             </p>
             {descIsLong && (
               <button
@@ -2272,7 +2152,7 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
                 />
               </button>
             )}
-          </div>
+          </div>}
         </div>
 
         {/* ── 2. FACILITIES ── */}
@@ -2559,29 +2439,14 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
                 <h3 className="text-type-poppins-medium-18-128-03 text-gray-900">
                   {property.host.name}
                 </h3>
-                {property.host.isSuperhost && (
-                  <span className="text-type-poppins-medium-12-140-03 text-rose-600 flex items-center justify-center gap-1 mt-0.5">
-                    <Award className="w-3.5 h-3.5" /> Superhost
+                {property.host.isVerified && (
+                  <span className="text-type-poppins-medium-12-140-03 text-figma-navy flex items-center justify-center gap-1 mt-0.5">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Verified host
                   </span>
                 )}
-                <p className="text-type-poppins-medium-12-140-03 text-gray-400 mt-0.5">Joined 1 year ago</p>
-
-                <div className="flex items-center gap-1 mt-2 text-type-poppins-medium-12-140-03 text-gray-800">
-                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                  <span>{property.host.rating}</span>
-                  <span className="text-gray-400 font-normal">· {property.host.tripsHosted} reviews</span>
-                </div>
-
-                <div className="w-full border-t border-gray-100 my-4 pt-3 space-y-1.5 text-type-poppins-medium-12-140-03 text-gray-600 text-left">
-                  <p>
-                    <span className="font-semibold text-gray-800">Response Rate:</span>{" "}
-                    {property.host.responseRate ? `${property.host.responseRate}%` : "98%"}
-                  </p>
-                  <p>
-                    <span className="font-semibold text-gray-800">Avg response time:</span>{" "}
-                    within 1 hour
-                  </p>
-                </div>
+                <p className="text-type-poppins-medium-12-140-03 text-gray-500 mt-0.5 mb-4">
+                  {property.host.tripsHosted} {property.host.tripsHosted === 1 ? "trip" : "trips"} hosted
+                </p>
 
                 <button
                   onClick={() => {
@@ -2610,10 +2475,7 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
 
               {/* Right: Host Bio + Occupation/Hobbies */}
               <div className="space-y-4 max-w-2xl text-type-poppins-regular-16-128-03 leading-relaxed text-gray-700 flex-1">
-                <p>
-                  {property.host.bio ||
-                    `Hey there! As the host of our property, I'm here to make your stay amazing! Whether it's providing helpful tips, suggesting local spots, or making sure you have everything you need, I've got you covered.`}
-                </p>
+                {property.host.bio && <p>{property.host.bio}</p>}
 
                 <div className="space-y-2 pt-2 text-type-poppins-regular-16-128-03">
                   {property.host.occupation && (
