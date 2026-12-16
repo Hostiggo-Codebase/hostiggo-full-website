@@ -38,7 +38,7 @@ export interface Host {
   bio?: string;
   responseRate?: number;
   responseTime?: string;
-  isSuperhost?: boolean;
+  isVerified?: boolean;
   occupation?: string;
   hobbies?: string;
 }

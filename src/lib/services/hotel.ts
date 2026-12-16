@@ -198,7 +198,8 @@ export const HotelServiceApi = {
         price_weekday,
         location_id,
         locations (state, district),
-        listing_media (media_url, is_cover)
+        listing_media (media_url, is_cover),
+        review (review_id, rating)
       `,
       )
       .eq('is_active', true)

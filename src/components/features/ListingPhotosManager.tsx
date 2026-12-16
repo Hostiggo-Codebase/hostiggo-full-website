@@ -176,7 +176,7 @@ export default function ListingPhotosManager({ listingId }: { listingId: number 
         className={cn(
           'relative border-2 border-dashed rounded-2xl p-12 transition-all text-center cursor-pointer',
           dragOver
-            ? 'border-blue-500 bg-blue-50'
+            ? 'border-figma-navy bg-figma-navy/5'
             : 'border-gray-300 bg-gray-50 hover:border-gray-400'
         )}
       >
@@ -196,7 +196,7 @@ export default function ListingPhotosManager({ listingId }: { listingId: number 
         >
           <div className="flex flex-col items-center gap-3">
             {uploading ? (
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+              <Loader2 className="w-12 h-12 text-figma-navy animate-spin" />
             ) : (
               <Upload className="w-12 h-12 text-gray-400" />
             )}
@@ -286,9 +286,9 @@ export default function ListingPhotosManager({ listingId }: { listingId: number 
       )}
 
       {/* Info Box */}
-      <div className="bg-blue-50 rounded-lg p-6 border border-blue-200 space-y-2">
-        <p className="text-sm font-semibold text-blue-900">📸 Photo Tips</p>
-        <ul className="text-sm text-blue-800 space-y-1">
+      <div className="bg-figma-navy/5 rounded-lg p-6 border border-figma-navy/20 space-y-2">
+        <p className="text-sm font-semibold text-figma-navy">📸 Photo Tips</p>
+        <ul className="text-sm text-figma-navy space-y-1">
           <li>• Use high-quality photos with good lighting</li>
           <li>• Upload at least 5-10 photos for better bookings</li>
           <li>• The cover photo is shown first on your listing card and in search results</li>

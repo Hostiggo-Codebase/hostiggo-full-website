@@ -99,7 +99,7 @@ export default function DocumentVerificationModal({ doc, onClose }: Props) {
               value={fullName} 
               onChange={(e) => setFullName(e.target.value)} 
               placeholder="Enter your full name" 
-              className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" 
+              className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-figma-navy focus:ring-2 focus:ring-figma-navy" 
             />
           </div>
 
@@ -115,7 +115,7 @@ export default function DocumentVerificationModal({ doc, onClose }: Props) {
               value={number} 
               onChange={(e) => handleNumberChange(e.target.value)} 
               placeholder={doc.numberPlaceholder} 
-              className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" 
+              className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-figma-navy focus:ring-2 focus:ring-figma-navy" 
             />
           </div>
 
@@ -129,7 +129,7 @@ export default function DocumentVerificationModal({ doc, onClose }: Props) {
                 value={dob} 
                 onChange={(e) => setDob(e.target.value)} 
                 max={new Date().toISOString().split('T')[0]}
-                className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" 
+                className="h-14 w-full rounded-[15px] border border-[#a1a1a1] px-4 text-[15px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-figma-navy focus:ring-2 focus:ring-figma-navy" 
               />
             </div>
           )}
@@ -141,7 +141,7 @@ export default function DocumentVerificationModal({ doc, onClose }: Props) {
             disabled={!canSubmit}
             className={
               canSubmit
-                ? 'h-14 w-full rounded-[25px] bg-blue-600 text-[17px] font-semibold text-white transition-colors hover:bg-blue-700 active:scale-[0.99]'
+                ? 'h-14 w-full rounded-[25px] bg-figma-navy text-[17px] font-semibold text-white transition-colors hover:bg-figma-navy/90 active:scale-[0.99]'
                 : 'h-14 w-full cursor-not-allowed rounded-[25px] bg-[#ebebeb] text-[17px] font-semibold text-[#747474]'
             }
           >
@@ -153,7 +153,7 @@ export default function DocumentVerificationModal({ doc, onClose }: Props) {
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[13px] text-gray-500 underline underline-offset-2 hover:text-blue-600"
+              className="text-[13px] text-gray-500 underline underline-offset-2 hover:text-figma-navy"
             >
               terms &amp; conditions
             </a>

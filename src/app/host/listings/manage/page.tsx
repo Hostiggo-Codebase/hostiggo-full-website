@@ -740,9 +740,9 @@ function SectionRenderer({
 
         {section === 'discounts' && listingId ? (
           <div className="space-y-4">
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
-              <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-blue-800">
+            <div className="p-4 bg-figma-navy/5 border border-figma-navy/20 rounded-lg flex gap-3">
+              <AlertCircle className="w-5 h-5 text-figma-navy flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-figma-navy">
                 Offer discounts for longer stays to boost bookings and occupancy rates.
               </p>
             </div>
@@ -752,9 +752,9 @@ function SectionRenderer({
 
         {section === 'addons' && listingId ? (
           <div className="space-y-4">
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
-              <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-blue-800">
+            <div className="p-4 bg-figma-navy/5 border border-figma-navy/20 rounded-lg flex gap-3">
+              <AlertCircle className="w-5 h-5 text-figma-navy flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-figma-navy">
                 Offer extra services like airport transfers, breakfast, or cleaning for additional revenue per booking.
               </p>
             </div>

@@ -6,8 +6,8 @@ import { NEARBY_MIN_EXACT, NEARBY_TARGET, centroid, pickNearby, type Point } fro
 
 export const dynamic = "force-dynamic";
 
-// Search = the search_listings_by_state RPC (location, dates, price, guests,
-// rating, amenity ids, property types) + the refinements it can't express,
+// Search = the search_listings_by_state RPC (location, price, guests, amenity
+// ids; it accepts ratings and property types but ignores them) + the rest,
 // applied here over the FULL match set before paginating. Doing refinement
 // and sorting per page used to make "Price: high to low" only reorder the 20
 // cards already loaded, and filters that shrank a page left the header count
@@ -72,10 +72,10 @@ async function unavailableIds(ids: number[], startDate: string, endDate: string)
 
 /** Facts the RPC row lacks: rating, policy, stay type, age, breakfast. */
 async function enrich(ids: number[]) {
-  const [listings, reviews, breakfast, stayTypes] = await Promise.all([
+  const [listings, reviews, breakfast, stayTypes, propertyTypes] = await Promise.all([
     supabaseAdmin
       .from("listings")
-      .select("listing_id, cancellation_policy, stay_type_id, created_at")
+      .select("listing_id, cancellation_policy, stay_type_id, property_type_id, created_at")
       .in("listing_id", ids),
     supabaseAdmin.from("review").select("listing_id, rating").in("listing_id", ids),
     supabaseAdmin
@@ -84,13 +84,16 @@ async function enrich(ids: number[]) {
       .eq("addon_id", BREAKFAST_ADDON_ID)
       .in("listing_id", ids),
     supabaseAdmin.from("stay_types").select("id, title"),
+    supabaseAdmin.from("property_types").select("id, name"),
   ]);
-  for (const r of [listings, reviews, breakfast, stayTypes]) if (r.error) throw r.error;
+  for (const r of [listings, reviews, breakfast, stayTypes, propertyTypes]) if (r.error) throw r.error;
 
   const stayTitle = new Map((stayTypes.data ?? []).map((s) => [s.id, s.title]));
+  const typeName = new Map((propertyTypes.data ?? []).map((t) => [t.id, t.name]));
   const facts = new Map<number, {
     policy: string | null;
     stayType: string | null;
+    propertyType: string | null;
     createdAt: string | null;
     ratingSum: number;
     reviewCount: number;
@@ -100,6 +103,7 @@ async function enrich(ids: number[]) {
     facts.set(l.listing_id, {
       policy: l.cancellation_policy ?? null,
       stayType: l.stay_type_id != null ? stayTitle.get(l.stay_type_id) ?? null : null,
+      propertyType: l.property_type_id != null ? typeName.get(l.property_type_id) ?? null : null,
       createdAt: l.created_at ?? null,
       ratingSum: 0,
       reviewCount: 0,
@@ -156,6 +160,22 @@ async function prepareRows(all: Row[], filters: Record<string, any>): Promise<Ro
       return !!t && stayTypes.includes(t);
     });
   }
+  const roomTypes = new Set(
+    (Array.isArray(filters.roomTypes) ? filters.roomTypes : []).map((t: unknown) => String(t).toLowerCase()),
+  );
+  if (roomTypes.size) {
+    rows = rows.filter((r) => {
+      const t = facts.get(Number(r.listing?.listing_id))?.propertyType?.toLowerCase();
+      return !!t && roomTypes.has(t);
+    });
+  }
+  const minRating = Math.min(...(Array.isArray(filters.ratings) ? filters.ratings : []).map(Number));
+  if (Number.isFinite(minRating)) {
+    rows = rows.filter((r) => {
+      const f = facts.get(Number(r.listing?.listing_id));
+      return !!f?.reviewCount && f.ratingSum / f.reviewCount >= minRating;
+    });
+  }
   if (filters.freeCancellation) {
     // Flexible and Moderate both give a full refund if cancelled early enough.
     rows = rows.filter((r) => {
@@ -175,6 +195,7 @@ async function prepareRows(all: Row[], filters: Record<string, any>): Promise<Ro
     r.listing.avg_rating = f.reviewCount ? f.ratingSum / f.reviewCount : 0;
     r.listing.review_count = f.reviewCount;
     r.listing.cancellation_policy = f.policy;
+    if (f.propertyType) r.listing.property_type = f.propertyType;
     r.listing.created_at = f.createdAt;
   }
 

@@ -51,7 +51,7 @@ function Section({
           <button
             type="button"
             onClick={onClear}
-            className="text-xs font-medium text-blue-500 hover:underline"
+            className="text-xs font-medium text-figma-navy hover:underline"
           >
             Clear all
           </button>
@@ -88,7 +88,7 @@ function CheckChip({
         disabled
           ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
           : checked
-            ? 'bg-blue-50 text-blue-500 border-blue-400'
+            ? 'bg-figma-navy/5 text-figma-navy border-figma-navy'
             : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:text-gray-900',
         className,
       )}
@@ -99,15 +99,26 @@ function CheckChip({
 }
 
 const PROPERTY_TYPES = [
+  // Must match property_types.name in the database.
   'House',
   'Apartment / Flat',
+  'Villa',
+  'Cottage',
   'Guest House',
+  'Farm Stay',
+  'Bed and Breakfast',
   'Hotel',
   'Cabin',
-  'Villa',
   'Tree House',
   'Tiny Home',
-  'Farm Stay',
+  'Tent',
+  'Dome',
+  'Boat / Houseboat',
+  'Campervan / Motorhome',
+  'Castle',
+  'Yurt',
+  'Windmill',
+  'Cave',
 ];
 
 const AMENITY_LIST = [
@@ -184,7 +195,7 @@ function PriceSlider({
     <div className="mt-1 overflow-x-hidden">
       {/* Price label */}
       <p className="text-[14px] font-medium text-gray-800 mb-3.5">
-        Min - Max : ₹ {min.toLocaleString()} - ₹ {max.toLocaleString()}
+        Min - Max : ₹ {min.toLocaleString('en-IN')} - ₹ {max.toLocaleString('en-IN')}
       </p>
 
       {/* Ticks positioned above track */}
@@ -307,11 +318,9 @@ export default function FiltersSidebar({
 
   const [showAllPropertyTypes, setShowAllPropertyTypes] = useState(false);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
-  const [ratingOrder, setRatingOrder] = useState<'asc' | 'desc' | null>(null);
 
   const handleReset = () => {
     clearFilters();
-    setRatingOrder(null);
     if (onReset) onReset();
   };
 
@@ -336,7 +345,7 @@ export default function FiltersSidebar({
         <button
           type="button"
           onClick={handleReset}
-          className="text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline transition-colors cursor-pointer"
+          className="text-sm font-medium text-figma-navy hover:text-figma-navy hover:underline transition-colors cursor-pointer"
         >
           Clear all
         </button>
@@ -400,6 +409,7 @@ export default function FiltersSidebar({
             >
               <span>4</span>
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span>or above</span>
             </CheckChip>
             <CheckChip
               checked={filters.guestRating === 5}
@@ -409,28 +419,6 @@ export default function FiltersSidebar({
               <span>5</span>
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             </CheckChip>
-          </div>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <CheckChip
-              label="Lowest to highest"
-              checked={ratingOrder === 'asc'}
-              onChange={() => {
-                const next = ratingOrder === 'asc' ? null : 'asc';
-                setRatingOrder(next);
-                if (next === 'asc') setSort('price_asc');
-              }}
-              className="flex-1 text-xs"
-            />
-            <CheckChip
-              label="Highest to lowest"
-              checked={ratingOrder === 'desc'}
-              onChange={() => {
-                const next = ratingOrder === 'desc' ? null : 'desc';
-                setRatingOrder(next);
-                if (next === 'desc') setSort('price_desc');
-              }}
-              className="flex-1 text-xs"
-            />
           </div>
         </div>
       </Section>
@@ -451,7 +439,7 @@ export default function FiltersSidebar({
           <button
             type="button"
             onClick={() => setShowAllPropertyTypes((prev) => !prev)}
-            className="mt-2.5 flex items-center gap-1 text-[13px] font-medium text-blue-500 hover:text-blue-600 cursor-pointer"
+            className="mt-2.5 flex items-center gap-1 text-[13px] font-medium text-figma-navy hover:text-figma-navy cursor-pointer"
           >
             <span>{showAllPropertyTypes ? 'View less' : 'View all'}</span>
             <ChevronDown
@@ -480,7 +468,7 @@ export default function FiltersSidebar({
           <button
             type="button"
             onClick={() => setShowAllAmenities((prev) => !prev)}
-            className="mt-2.5 flex items-center gap-1 text-[13px] font-medium text-blue-500 hover:text-blue-600 cursor-pointer"
+            className="mt-2.5 flex items-center gap-1 text-[13px] font-medium text-figma-navy hover:text-figma-navy cursor-pointer"
           >
             <span>{showAllAmenities ? 'View less' : 'View all'}</span>
             <ChevronDown

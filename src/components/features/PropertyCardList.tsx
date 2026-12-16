@@ -170,9 +170,11 @@ export default function PropertyCardList({ property }: PropertyCardListProps) {
                 </span>
               </div>
             )}
-            <span className="text-[14px] text-figma-ink/70">
-              · {property.reviewCount} reviews
-            </span>
+            {property.reviewCount > 0 && (
+              <span className="text-[14px] text-figma-ink/70">
+                · {property.reviewCount} {property.reviewCount === 1 ? "review" : "reviews"}
+              </span>
+            )}
           </div>
 
           <p className="text-[14px] text-figma-ink/60 font-medium line-clamp-1 mb-3">

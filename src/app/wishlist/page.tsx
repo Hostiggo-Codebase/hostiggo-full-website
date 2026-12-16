@@ -849,7 +849,7 @@ export default function WishlistPage() {
               <button
                 type="button"
                 onClick={() => router.push('/')}
-                className="bg-[#0396EF] text-white px-10 py-3 rounded-xl font-bold hover:bg-blue-600 transition-colors shadow-sm"
+                className="bg-[#0396EF] text-white px-10 py-3 rounded-xl font-bold hover:bg-figma-navy transition-colors shadow-sm"
               >
                 Explore
               </button>

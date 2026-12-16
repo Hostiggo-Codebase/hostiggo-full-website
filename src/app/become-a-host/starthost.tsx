@@ -3,10 +3,10 @@ import Link from "next/link";
 
 export default function StartHost() {
   return (
-    <div className="min-h-screen w-full relative overflow-hidden bg-gradient-to-br from-blue-50 to-white font-sans">
+    <div className="min-h-screen w-full relative overflow-hidden bg-gradient-to-br from-figma-navy/5 to-white font-sans">
       {/* Decorative Blobs */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-100/50 rounded-full mix-blend-multiply filter blur-3xl opacity-70 -translate-x-1/2 -translate-y-1/2"></div>
-      <div className="absolute bottom-0 left-0 w-[30rem] h-[30rem] bg-blue-50/60 rounded-full mix-blend-multiply filter blur-3xl opacity-70 -translate-x-1/3 translate-y-1/3"></div>
+      <div className="absolute top-0 left-0 w-96 h-96 bg-figma-navy/10 rounded-full mix-blend-multiply filter blur-3xl opacity-70 -translate-x-1/2 -translate-y-1/2"></div>
+      <div className="absolute bottom-0 left-0 w-[30rem] h-[30rem] bg-figma-navy/5 rounded-full mix-blend-multiply filter blur-3xl opacity-70 -translate-x-1/3 translate-y-1/3"></div>
 
       {/* Top Navigation Bar */}
       <header className="relative z-10 flex justify-between items-center py-6 px-8 max-w-7xl mx-auto">
@@ -24,13 +24,13 @@ export default function StartHost() {
         <nav className="hidden md:flex gap-8">
           <Link
             href="#"
-            className="text-blue-900 font-medium hover:text-[#003B5C] transition-colors"
+            className="text-figma-navy font-medium hover:text-[#003B5C] transition-colors"
           >
             Why Hostiggo?
           </Link>
           <Link
             href="#"
-            className="text-blue-900 font-medium hover:text-[#003B5C] transition-colors"
+            className="text-figma-navy font-medium hover:text-[#003B5C] transition-colors"
           >
             How it works?
           </Link>
@@ -40,7 +40,7 @@ export default function StartHost() {
         <div>
           <Link
             href="#"
-            className="inline-block border border-blue-900 text-blue-900 rounded-lg px-6 py-2 font-medium hover:bg-blue-50 transition-colors"
+            className="inline-block border border-figma-navy text-figma-navy rounded-lg px-6 py-2 font-medium hover:bg-figma-navy/5 transition-colors"
           >
             Sign In
           </Link>
@@ -66,13 +66,13 @@ export default function StartHost() {
           <div className="flex flex-wrap gap-4">
             <Link
               href="#"
-              className="bg-[#003B5C] text-white px-8 py-3 rounded-lg font-medium shadow-md hover:bg-blue-900 transition-colors inline-flex justify-center items-center"
+              className="bg-[#003B5C] text-white px-8 py-3 rounded-lg font-medium shadow-md hover:bg-figma-navy transition-colors inline-flex justify-center items-center"
             >
               Get Started
             </Link>
             <Link
               href="#"
-              className="border border-[#003B5C] text-[#003B5C] px-8 py-3 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-blue-50 transition-colors group"
+              className="border border-[#003B5C] text-[#003B5C] px-8 py-3 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-figma-navy/5 transition-colors group"
             >
               Learn More
               <svg

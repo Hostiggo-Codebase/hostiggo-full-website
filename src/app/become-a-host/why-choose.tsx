@@ -58,7 +58,7 @@ export default function WhyChoose() {
       {/* Bottom Graphic */}
       <div className="flex justify-center items-center mt-[-40px] relative z-0 md:mt-[-60px]">
         {/* Glow */}
-        <div className="absolute w-64 h-64 bg-blue-50 rounded-full blur-3xl -z-10 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute w-64 h-64 bg-figma-navy/5 rounded-full blur-3xl -z-10 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"></div>
         
         <Image
           src="/images/newpage/girl-jumping.png"

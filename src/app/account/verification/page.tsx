@@ -25,7 +25,7 @@ export default function ProfileVerificationPage() {
             type="button"
             onClick={() => router.back()}
             aria-label="Go back"
-            className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-gray-700 shadow-[0_4px_20px_rgba(0,0,0,0.08)] ring-1 ring-gray-100 transition-all hover:text-blue-600 hover:shadow-[0_6px_24px_rgba(0,0,0,0.12)] active:scale-95"
+            className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-gray-700 shadow-[0_4px_20px_rgba(0,0,0,0.08)] ring-1 ring-gray-100 transition-all hover:text-figma-navy hover:shadow-[0_6px_24px_rgba(0,0,0,0.12)] active:scale-95"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>

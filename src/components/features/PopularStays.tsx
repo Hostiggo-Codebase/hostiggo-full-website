@@ -93,7 +93,7 @@ export default function PopularStays({
         */}
         <Link
           href={viewAllHref}
-          className="text-typo-pill-label text-figma-ink/70 border border-gray-200 bg-white hover:bg-gray-50 px-3 py-1 rounded-full transition-all"
+          className="shrink-0 whitespace-nowrap text-typo-pill-label text-figma-ink/70 border border-gray-200 bg-white hover:bg-gray-50 px-3 py-1 rounded-full transition-all"
         >
           View all
         </Link>

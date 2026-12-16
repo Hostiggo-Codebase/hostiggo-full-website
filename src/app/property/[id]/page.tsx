@@ -26,7 +26,10 @@ type Props = { params: Promise<{ id: string }> };
 // schema.org markup so search engines can show price, rating and location.
 // Only fields we really have; the rating block appears only with real reviews.
 function lodgingJsonLd(id: string, row: any): Record<string, unknown> {
-  const images = (row.listing_media ?? []).map((m: any) => m?.media_url).filter(Boolean).slice(0, 6);
+  const images = (row.listing_media ?? [])
+    .slice()
+    .sort((a: any, b: any) => Number(!!b?.is_cover) - Number(!!a?.is_cover))
+    .map((m: any) => m?.media_url).filter(Boolean).slice(0, 6);
   const reviews = Number(row.review_count ?? 0);
   const rating = Number(row.avg_rating ?? 0);
   return {
