@@ -73,7 +73,7 @@ Hostiggo is an India‑first **homestay marketplace**. Guests discover and book 
                 │  - service-role Supabase client (bypasses RLS)          │
                 └───┬───────────┬──────────┬──────────┬──────────┬────────┘
                     ▼           ▼          ▼          ▼          ▼
-               Supabase     Razorpay    Twilio     SurePass   AI-lister / iCal
+               Supabase     Razorpay    Twilio     SurePass   iCal
           (Postgres+Auth+   (payments,  (WhatsApp)  (KYC)     microservices
            Storage+Realtime) Route)                            (Railway/Render)
 ```
@@ -342,7 +342,7 @@ Notifications go to both sides (`booking_cancelled_guest` / `booking_cancelled_h
 
 | # | Step | Rules |
 |---|---|---|
-| 0 | Method | Manual, or AI import (§6.3) |
+| 0 | Method | Manual |
 | 1 | Property type | One of 19 (`property_types`) |
 | 2 | Stay type | Entire Property / Private Room / Shared Space |
 | 3 | Location | City and state; finds or creates a canonical `locations` row (`location_id` is never null) |
@@ -358,16 +358,6 @@ Notifications go to both sides (`booking_cancelled_guest` / `booking_cancelled_h
 | 13 | House rules | Check-in and check-out **time pickers** (30-minute slots, default 2 PM / 11 AM) 🔧; smoking, pets, parties, quiet hours (10 PM–8 AM) |
 | — | Identity prompt | KYC is suggested and can be deferred |
 | — | Publish | `POST /api/host/listings`. The server re-validates: title ≤120, description ≤5000, price bounds, guests 1–50, valid times, discounts ≤90% |
-
-### 6.3 AI import ("List with AI")
-
-1. `/host/list/ai/setup`: paste an Airbnb, Booking.com, Agoda, MakeMyTrip or Goibibo URL and confirm ownership.
-2. `POST /api/host/ai-import/jobs`, then poll `GET /api/host/ai-import/jobs/:id` every ~1.5 s on `/processing`.
-3. `/review`: edit the parsed fields. Photos are copied into our bucket (`POST /api/host/ai-import/rehost-photos`, max 40, one bad image never fails the batch).
-4. `/publish`: goes through the same `createListing`. AI-lister's own commit endpoint is **never** used.
-5. Tracked in `listing_imports` / `import_batches` (status, stage, coverage, recommendations, iCal, FX).
-
-⚠️ Needs `AI_LISTER_URL`.
 
 ### 6.4 Listing management (`/host/listings`, `/host/listings/manage`)
 
@@ -583,7 +573,6 @@ Error shape everywhere: `{ "error": string, "code"?: string }`. Success: `{ "dat
 | `/api/host/payout-methods` | GET, PATCH | user |
 | `/api/host/create-linked-account` | POST | user |
 | `/api/host/onboarding-status` | GET | user |
-| `/api/host/ai-import/jobs`, `/jobs/:id`, `/rehost-photos` | POST, GET, POST | user |
 
 ### Server-to-server
 | Endpoint | Auth | Purpose |
@@ -607,7 +596,6 @@ Error shape everywhere: `{ "error": string, "code"?: string }`. Success: `{ "dat
 | Expo push | Device notifications for the app | `EXPO_ACCESS_TOKEN`; tokens in auth `user_metadata.expo_push_tokens` | ⚠️ |
 | SurePass | PAN / Aadhaar / passport / bank KYC | `SUREPASS_API_KEY`, `SUREPASS_BASE_URL` | ⚠️ |
 | Google Maps | Maps, Places, Geocoding | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | ⚠️ |
-| AI-lister (Railway) | Listing import | `AI_LISTER_URL` | ⚠️ |
 | iCal service (Railway) | Calendar sync | `NEXT_PUBLIC_ICAL_SERVICE_URL` | ⚠️ |
 | Go search service | Optional search proxy | `SEARCH_SERVICE_URL` (leave unset) | ❌ down in Sept 2026; not used by default |
 
@@ -659,7 +647,7 @@ Home, search, property and reviews pages render · in-app search on live data (4
 | Misc | BUG‑011 (KYC save), BUG‑021 (reviews overflow), BUG‑023 (settings rows), BUG‑027 (accessible names), BUG‑028 (in-app report), BUG‑029 (real 404), UX‑05, UX‑08, UX‑12, referral feedback enum, OBS‑03 headers, F121 sitemap and per-listing titles |
 
 ### Implemented but unverified ⚠️
-Razorpay checkout, refund and Route transfers end-to-end · webhooks against real Razorpay · OTP SMS and email delivery · Google OAuth · WhatsApp delivery · Expo push · SurePass KYC · AI import · iCal sync · Google Maps views · real-device layout at 320–414 px and in Safari.
+Razorpay checkout, refund and Route transfers end-to-end · webhooks against real Razorpay · OTP SMS and email delivery · Google OAuth · WhatsApp delivery · Expo push · SurePass KYC · iCal sync · Google Maps views · real-device layout at 320–414 px and in Safari.
 
 ### Known gaps ❌
 | Gap | Impact | Suggested fix |
@@ -697,7 +685,6 @@ Razorpay checkout, refund and Route transfers end-to-end · webhooks against rea
 
 **Host:**
 - Listing wizard: the 13 steps, plus camera and gallery uploads
-- AI import
 - Listing management (photos, cover, amenities, add-ons, discounts, rules, safety, pause, delist)
 - Calendar day editing and iCal
 - Bookings (today, upcoming, past), details, host cancel
@@ -751,7 +738,7 @@ Razorpay checkout, refund and Route transfers end-to-end · webhooks against rea
 - A dated refund schedule on the booking screen, plus a reminder push 24 h before each cutoff (uses `cancellationTimeline`).
 - Trip timeline: check-in reminder, directions, host contact unlocked after payment, check-out reminder, review prompt after check-out (eligibility already enforced on the server).
 - WhatsApp and push parity, with per-channel opt-outs.
-- Host: earnings preview while pricing; a payout tracker (transfer → settlement → UTR); AI import from a pasted link; iCal sync to avoid double bookings.
+- Host: earnings preview while pricing; a payout tracker (transfer → settlement → UTR); iCal sync to avoid double bookings.
 - Trust: verified-stay reviews only; moderated chat; KYC badge.
 
 ---
