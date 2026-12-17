@@ -1961,6 +1961,7 @@ export async function createListing(draft: ListingDraft) {
     num_bathrooms: draft.numBathrooms ?? 1,
     host_uuid: hostUuid,
     is_active: readiness.ready, // hidden until payouts are set up
+    lisiting_status: readiness.ready ? 1 : 4, // 4 = Pending payout; goes live by itself when payouts are complete
     check_in_time: draft.checkInTime ?? "14:00:00",
     check_out_time: draft.checkOutTime ?? "11:00:00",
     address_line1: draft.addressLine1 ?? null,

@@ -22,6 +22,8 @@ type Listing = {
   price: number;
   image: string;
   active: boolean;
+  /** Hidden from guests until the host's payout setup is complete. */
+  pendingPayout: boolean;
 };
 
 const coverImage = (row: any): string => {
@@ -39,6 +41,7 @@ const mapListing = (row: any): Listing => {
     price: Number(row.price_weekday ?? 0),
     image: coverImage(row),
     active: Boolean(row.is_active),
+    pendingPayout: Number(row.lisiting_status) === 4,
   };
 };
 
@@ -158,17 +161,18 @@ export default function MyListingsPage() {
         ),
       );
 
-      if (data.payoutPending) {
-        toast.warning("Listing resumed, but guests can't book it until you set up payouts.", {
+      toast.success(data.isActive ? 'Listing is now live!' : 'Listing paused');
+    } catch (err) {
+      console.error('[toggle] Error:', err);
+      const message = err instanceof Error ? err.message : 'Failed to toggle listing';
+      if (/payout/i.test(message)) {
+        toast.warning(message, {
           duration: 12000,
           action: { label: 'Set up payouts', onClick: () => router.push('/host/settings?tab=payouts') },
         });
       } else {
-        toast.success(data.isActive ? 'Listing is now live!' : 'Listing paused');
+        toast.error(message);
       }
-    } catch (err) {
-      console.error('[toggle] Error:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to toggle listing');
     } finally {
       setTogglingId(null);
     }
@@ -258,7 +262,7 @@ export default function MyListingsPage() {
                       className={cn('w-2 h-2 rounded-full', l.active ? 'bg-green-500' : 'bg-gray-400')}
                     />
                     <span className="text-xs font-semibold text-gray-700">
-                      {l.active ? 'Live' : blockers.length > 0 ? 'Not live yet' : 'Paused'}
+                      {l.active ? 'Live' : l.pendingPayout || blockers.length > 0 ? 'Pending payout' : 'Paused'}
                     </span>
                   </div>
                   <div className="absolute inset-0 bg-figma-navy/20 flex flex-col items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 [@media(hover:none)]:hidden">
