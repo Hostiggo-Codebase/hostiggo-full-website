@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { CATEGORIES } from '@/lib/amenityCatalog';
 
 // Presentational amenity picker grid. Shared by the listing wizard's
-// amenities step, the AI-import review screen, and the Edit Listing
+// amenities step and the Edit Listing
 // dashboard. Selection state (a Set of amenityCatalog string ids) is owned
 // by the parent.
 export default function AmenityGrid({
