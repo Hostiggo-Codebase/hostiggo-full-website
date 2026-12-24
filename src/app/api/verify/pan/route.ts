@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUserId, UnauthorizedError } from "@/lib/auth-server";
 import { PAN_RE, verifyPanNumber } from "@/lib/services/kycVerify";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { maskMiddle } from "@/lib/surepass";
 import { findHostUuid } from "@/lib/services/admin-writes";
 import { findPayoutConflict } from "@/lib/services/payoutIdentity";
 
@@ -25,6 +27,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Enter your full name as it appears on your PAN." }, { status: 400 });
     }
 
+    // Same rule as the payout settings: once a PAN is verified it is the one
+    // payouts use, so a second PAN can't silently replace it.
+    const { data: onFile } = await supabaseAdmin
+      .from("kyc_requests")
+      .select("masked_id")
+      .eq("user_id", userId)
+      .eq("service_type", "pan")
+      .eq("status", "verified")
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (onFile?.masked_id && onFile.masked_id !== maskMiddle(idNumber)) {
+      return NextResponse.json({ error: "Your PAN is already verified and can't be changed here." }, { status: 400 });
+    }
+
     // One person, one account: refuse a PAN another host already uses, before
     // spending a SurePass lookup on it.
     const conflict = await findPayoutConflict(await findHostUuid(userId), { pan: idNumber });
@@ -36,15 +53,16 @@ export async function POST(req: NextRequest) {
     // Razorpay Route may now be met -- see maybeAutoOnboardHostToRoute.
     // No-op for non-hosts or hosts missing the other condition; never
     // blocks this response.
+    let onboardingError: string | null = null;
     if (status === "verified") {
       const { maybeAutoOnboardHostToRoute, saveVerifiedPayoutDetails } = await import(
         "@/lib/services/hostRouteOnboarding"
       );
       await saveVerifiedPayoutDetails(userId, { accountHolderName: fullName, panNumber: idNumber });
-      await maybeAutoOnboardHostToRoute(userId);
+      onboardingError = await maybeAutoOnboardHostToRoute(userId);
     }
 
-    return NextResponse.json({ data: { status, reason, providerReference } });
+    return NextResponse.json({ data: { status, reason, providerReference, onboardingError } });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
       return NextResponse.json({ error: err.message }, { status: 401 });
