@@ -45,6 +45,9 @@ vi.mock("@/lib/supabase-admin", () => ({
   },
 }));
 
+const verifiedBankRecord = vi.fn(async (..._a: unknown[]) => null as unknown);
+vi.mock("@/lib/services/payoutIdentity", () => ({ verifiedBankRecord: (...a: unknown[]) => verifiedBankRecord(...a) }));
+
 import { getHostPayoutReadiness, PayoutNotReadyError } from "../hostPayoutReadiness";
 
 const fullPayout = {
@@ -66,6 +69,22 @@ beforeEach(() => {
 });
 
 describe("getHostPayoutReadiness", () => {
+  it("keeps the saved account verified when a later attempt on another number failed", async () => {
+    tables.payout = null;
+    tables.bank = { status: "failed" };
+    tables.payout = { bank_account_number: "123456789012" };
+    verifiedBankRecord.mockResolvedValueOnce({ ifsc: "HDFC0001234", holderName: "X" });
+    expect((await getHostPayoutReadiness("u1")).bankVerified).toBe(true);
+    expect(verifiedBankRecord).toHaveBeenCalledWith("u1", "123456789012");
+  });
+
+  it("still blocks when the failed attempt was on the saved account", async () => {
+    tables.bank = { status: "failed" };
+    tables.payout = { bank_account_number: "123456789012" };
+    verifiedBankRecord.mockResolvedValueOnce(null);
+    expect((await getHostPayoutReadiness("u1")).bankVerified).toBe(false);
+  });
+
   it("is ready only with a verified PAN, verified bank and a created payout account", async () => {
     const r = await getHostPayoutReadiness("u1");
     expect(r).toMatchObject({ ready: true, blockers: [] });

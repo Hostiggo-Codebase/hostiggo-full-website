@@ -58,9 +58,9 @@ export async function POST(req: NextRequest) {
       bankAccountNumber: accountNumber,
       bankIfsc: ifsc,
     });
-    await maybeAutoOnboardHostToRoute(userId);
+    const onboardingError = await maybeAutoOnboardHostToRoute(userId);
 
-    return NextResponse.json({ data: result });
+    return NextResponse.json({ data: { ...result, onboardingError } });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
       return NextResponse.json({ error: err.message }, { status: 401 });

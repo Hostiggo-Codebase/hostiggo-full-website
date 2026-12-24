@@ -366,7 +366,7 @@ export async function PATCH(req: NextRequest) {
       if (result.status !== "verified") {
         return NextResponse.json(
           { error: `PAN could not be verified: ${result.reason ?? "please check the number and try again."}` },
-          { status: 400 },
+          { status: result.status === "pending" ? 429 : 400 },
         );
       }
       changes.pan_number = pan;

@@ -40,7 +40,18 @@ import {
  * the settlement bank details -- Razorpay won't open a second account for
  * the same email.
  */
-export async function runRouteOnboarding(hostUuid: string, userId: string) {
+// shortcut: per-instance only -- parallel calls on different serverless instances can still race (Razorpay's duplicate-email error stops a second account); upgrade to a DB/Redis lock if that shows up.
+const inFlight = new Map<string, Promise<{ razorpayAccountId: string; status: string }>>();
+
+export function runRouteOnboarding(hostUuid: string, userId: string) {
+  const running = inFlight.get(hostUuid);
+  if (running) return running;
+  const run = runRouteOnboardingOnce(hostUuid, userId).finally(() => inFlight.delete(hostUuid));
+  inFlight.set(hostUuid, run);
+  return run;
+}
+
+async function runRouteOnboardingOnce(hostUuid: string, userId: string) {
   const { data: payout, error: payoutError } = await supabaseAdmin
     .from("host_payout_methods")
     .select(
