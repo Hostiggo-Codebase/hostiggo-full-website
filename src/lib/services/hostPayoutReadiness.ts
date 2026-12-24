@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { needsStakeholder } from "@/lib/payoutBusiness";
+import { verifiedBankRecord } from "@/lib/services/payoutIdentity";
 
 export type PayoutBlocker = "kyc" | "bank" | "payout" | "phone";
 
@@ -60,7 +61,7 @@ export async function getHostPayoutReadiness(userId: string): Promise<HostPayout
     hostRow?.host_uuid
       ? supabaseAdmin
           .from("host_payout_methods")
-          .select("razorpay_account_id, razorpay_stakeholder_id, razorpay_product_id, status, business_type")
+          .select("razorpay_account_id, razorpay_stakeholder_id, razorpay_product_id, status, business_type, bank_account_number")
           .eq("host_uuid", hostRow.host_uuid)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -74,8 +75,14 @@ export async function getHostPayoutReadiness(userId: string): Promise<HostPayout
   // unique across accounts. The profile copy (users.phone) is unverified.
   const phoneAdded = !!authUser.data?.user?.phone;
   const kycVerified = !!pan.data;
-  const bankVerified = bank.data?.status === "success";
   const p = payout.data;
+  // The latest attempt decides, except that a failed attempt on some other
+  // account number (a typo) must not unverify the saved account that SurePass
+  // did confirm.
+  let bankVerified = bank.data?.status === "success";
+  if (!bankVerified && p?.bank_account_number) {
+    bankVerified = Boolean(await verifiedBankRecord(userId, p.bank_account_number));
+  }
   const payoutCreated =
     !!p?.razorpay_account_id &&
     (!!p?.razorpay_stakeholder_id || !needsStakeholder(p?.business_type)) &&

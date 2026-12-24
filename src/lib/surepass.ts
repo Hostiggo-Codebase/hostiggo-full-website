@@ -21,6 +21,8 @@ export async function surepassPost(path: string, body: unknown): Promise<Respons
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+    // A hung provider must not hang the request (and the user's spinner) forever.
+    signal: AbortSignal.timeout(20_000),
   });
 }
 
