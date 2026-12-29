@@ -155,27 +155,19 @@ export default function PropertyCardList({ property }: PropertyCardListProps) {
             {property.propertyName}
           </h3>
 
-          <div className="flex items-center gap-2 mb-2">
-            {property.rating > 0 ? (
+          {property.rating > 0 && (
+            <div className="flex items-center gap-2 mb-2">
               <div className="flex items-center gap-1.5 bg-figma-navy/5 border border-figma-navy/20 rounded-md px-2 py-0.5">
                 <span className="text-[14px] font-semibold text-figma-ink">
                   {property.rating.toFixed(1)}
                 </span>
                 <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
               </div>
-            ) : (
-              <div className="flex items-center gap-1.5 bg-figma-surface rounded-md px-2 py-0.5">
-                <span className="text-[14px] font-semibold text-figma-muted">
-                  New
-                </span>
-              </div>
-            )}
-            {property.reviewCount > 0 && (
               <span className="text-[14px] text-figma-ink/70">
                 · {property.reviewCount} {property.reviewCount === 1 ? "review" : "reviews"}
               </span>
-            )}
-          </div>
+            </div>
+          )}
 
           <p className="text-[14px] text-figma-ink/60 font-medium line-clamp-1 mb-3">
             {property.city}, {property.state}

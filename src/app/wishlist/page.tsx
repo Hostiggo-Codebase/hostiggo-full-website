@@ -492,15 +492,15 @@ function WishlistCard({
         </div>
 
         <div>
-          <div className="flex items-center gap-1 mb-3">
-            <Star className="w-3 h-3 fill-amber-400 text-amber-400 flex-shrink-0" />
-            <span className="text-[12px] font-bold text-gray-700">
-              {property.rating}
-            </span>
-            <span className="text-[11px] text-gray-400">
-              · {property.reviews} reviews
-            </span>
-          </div>
+          {property.rating > 0 && (
+            <div className="flex items-center gap-1 mb-3">
+              <Star className="w-3 h-3 fill-amber-400 text-amber-400 flex-shrink-0" />
+              <span className="text-[12px] font-bold text-gray-700">{property.rating}</span>
+              <span className="text-[11px] text-gray-400">
+                · {property.reviews} {property.reviews === 1 ? "review" : "reviews"}
+              </span>
+            </div>
+          )}
 
           <div className="inline-flex items-center gap-1 bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1">
             <span className="text-[12px] font-extrabold text-gray-900">
