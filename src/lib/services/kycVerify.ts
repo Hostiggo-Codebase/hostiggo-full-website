@@ -2,6 +2,9 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isSurepassConfigured, surepassPost, maskMiddle, sha256Hex, logKycRequest } from "@/lib/surepass";
 import { rateLimit } from "@/lib/rateLimit";
+import { samePerson } from "@/lib/nameMatch";
+
+export { namesMatch, samePerson } from "@/lib/nameMatch";
 
 // Shared SurePass verification, used by /api/verify/bank, /api/verify/pan
 // and by /api/host/payout-methods when a host edits their bank or PAN --
@@ -13,51 +16,6 @@ export const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 const BANK_VERIFICATION_ENDPOINT = "/api/v1/bank-verification/";
 const PAN_COMPREHENSIVE_ENDPOINT = "/api/v1/pan/pan-comprehensive";
-
-const HONORIFICS = new Set(["MR", "MRS", "MS", "MISS", "DR", "SHRI", "SRI", "SMT", "KUM", "M/S"]);
-
-const nameTokens = (name: string) =>
-  name
-    .toUpperCase()
-    .replace(/[^A-Z\s]/g, " ")
-    .split(/\s+/)
-    .filter((t) => t && !HONORIFICS.has(t));
-
-/**
- * Whether the name the user typed matches the name the provider has on
- * record (PAN / bank). Case, punctuation, word order and honorifics are
- * ignored. Every word the user typed must appear in the record, but the
- * record may carry extra words (a middle name on PAN, say) -- as long as
- * at least two words line up (or the record's only word, for mononyms), so
- * a bare first name can't pass. A single-letter word on either side counts
- * as an initial ("D BHASIN" ~ "DAKSH BHASIN").
- */
-export function namesMatch(entered: string, onRecord: string): boolean {
-  const mine = nameTokens(entered);
-  const theirs = nameTokens(onRecord);
-  if (!mine.length || !theirs.length) return false;
-
-  const remaining = [...theirs];
-  const take = (token: string) => {
-    let i = remaining.indexOf(token);
-    if (i === -1) {
-      i = remaining.findIndex(
-        (t) => (token.length === 1 && t.startsWith(token)) || (t.length === 1 && token.startsWith(t)),
-      );
-    }
-    if (i === -1) return false;
-    remaining.splice(i, 1);
-    return true;
-  };
-  if (!mine.every(take)) return false;
-  return mine.length >= Math.min(2, theirs.length);
-}
-
-// Same person either way round -- one record may carry a middle name the
-// other drops (PAN "DAKSH KUMAR BHASIN", bank "DAKSH BHASIN"), and the form
-// has a single name field for both. A name padded with a second person's
-// words could match each record alone, but not the PAN-vs-bank cross-check.
-export const samePerson = (a: string, b: string) => namesMatch(a, b) || namesMatch(b, a);
 
 // Name on the user's most recent successful PAN / bank verification, if
 // any. Used to cross-check the other one, so a user can't verify their own
@@ -103,6 +61,21 @@ const nameMismatchReason = (what: "PAN" | "bank account", onRecord: string | nul
     ? `The name you entered doesn't match the name on this ${what}. Enter your name exactly as it appears on your ${what}.`
     : `We couldn't confirm the name on this ${what}. Please check the details and try again.`;
 
+// SurePass call that never throws: null means the provider couldn't be reached
+// (network error / timeout), which says nothing about the PAN or account.
+async function callSurepass(path: string, body: unknown) {
+  try {
+    const res = await surepassPost(path, body);
+    return { res, json: await res.json().catch(() => ({})) };
+  } catch (err) {
+    console.error("[kycVerify] provider unreachable:", path, err);
+    return null;
+  }
+}
+
+const providerBusy = (json: any, status: number) =>
+  status === 429 || status >= 500 || /rate limit/i.test(String(json?.message ?? ""));
+
 export type BankVerificationResult =
   | {
       verified: true;
@@ -145,12 +118,19 @@ export async function verifyBankAccount(
       errorMessage: params.errorMessage,
     });
 
-  const res = await surepassPost(BANK_VERIFICATION_ENDPOINT, {
+  const call = await callSurepass(BANK_VERIFICATION_ENDPOINT, {
     id_number: accountNumber,
     ifsc,
     ifsc_details: true,
   });
-  const json = await res.json().catch(() => ({}));
+  if (!call) {
+    return {
+      verified: false,
+      rateLimited: true,
+      reason: "Bank verification is unavailable right now. Please try again in a few minutes.",
+    };
+  }
+  const { res, json } = call;
 
   if (!res.ok || !json?.success) {
     console.error("[kycVerify] bank error:", res.status, json);
@@ -158,7 +138,7 @@ export async function verifyBankAccount(
     // as a failed verification: payout onboarding keys off the latest bank
     // attempt, so a throttled retry would otherwise block an account that was
     // already verified.
-    if (res.status === 429 || /rate limit/i.test(String(json?.message ?? ""))) {
+    if (providerBusy(json, res.status)) {
       return {
         verified: false,
         rateLimited: true,
@@ -237,6 +217,7 @@ export async function verifyBankAccount(
 }
 
 export type PanVerificationResult = {
+  // "pending" = couldn't check right now (throttled, provider down, not configured); retry later.
   status: "verified" | "rejected" | "pending";
   reason: string | null;
   providerReference: string | null;
@@ -257,8 +238,32 @@ export async function verifyPanNumber(
     };
   }
 
-  const res = await surepassPost(PAN_COMPREHENSIVE_ENDPOINT, { id_number: pan });
-  const json = await res.json().catch(() => ({}));
+  // Same quota guard as bank: each call spends SurePass quota, and the
+  // verified/rejected answer would otherwise let anyone probe which name goes
+  // with a PAN.
+  if (await rateLimit(`pan-verify:${userId}`, 5, 10 * 60_000)) {
+    return {
+      status: "pending",
+      reason: "Too many PAN verification attempts. Please wait about 10 minutes and try again.",
+      providerReference: null,
+      fullName: null,
+    };
+  }
+
+  const call = await callSurepass(PAN_COMPREHENSIVE_ENDPOINT, { id_number: pan });
+  const unavailable = (reason: string): PanVerificationResult => ({
+    status: "pending",
+    reason,
+    providerReference: null,
+    fullName: null,
+  });
+  if (!call) return unavailable("PAN verification is unavailable right now. Please try again in a few minutes.");
+  const { res, json } = call;
+  // A provider throttle or outage says nothing about the PAN: don't log it as a rejection.
+  if (!res.ok && providerBusy(json, res.status)) {
+    console.error("[kycVerify] pan provider busy:", res.status, json);
+    return unavailable("PAN verification is busy right now. Please wait a few minutes and try again.");
+  }
 
   let status: "verified" | "rejected";
   let reason: string | null = null;
