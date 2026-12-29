@@ -445,6 +445,11 @@ export const api = {
   getUser: (userId: string) =>
     request<CurrentUser | null>(`/api/users?userId=${encodeURIComponent(userId)}`),
   hotels: () => request<any[]>("/api/hotels"),
+  /** Homes picked for the signed-in guest, or homes like one listing. Empty when unavailable. */
+  recommendations: (similarTo?: string) =>
+    request<{ listings: any[]; personalized: boolean }>(
+      `/api/recommendations${similarTo ? `?similarTo=${encodeURIComponent(similarTo)}` : ""}`,
+    ),
   hotelsByLocation: (locationId: string | number, limit = 4) =>
     request<any[]>(`/api/hotels?locationId=${locationId}&limit=${limit}`),
   hostListings: async (

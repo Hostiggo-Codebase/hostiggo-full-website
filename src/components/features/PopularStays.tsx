@@ -18,6 +18,8 @@ interface PopularStaysProps {
   properties: Property[];
   isLoading?: boolean;
   itemsPerRow?: number;
+  /** Defaults to a search for the first card's city. */
+  viewAllHref?: string;
 }
 
 export default function PopularStays({
@@ -25,9 +27,8 @@ export default function PopularStays({
   properties,
   isLoading = false,
   itemsPerRow = 4,
+  viewAllHref = `/search?destination=${encodeURIComponent(properties[0]?.city ?? "")}`,
 }: PopularStaysProps) {
-  const city = properties[0]?.city ?? "";
-  const viewAllHref = `/search?destination=${encodeURIComponent(city)}`;
   const rowRef = useRef<HTMLDivElement>(null);
   // Each arrow shows only when there are cards off that side of the row.
   const [canPrev, setCanPrev] = useState(false);

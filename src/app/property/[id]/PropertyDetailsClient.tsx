@@ -673,6 +673,16 @@ function SuggestedStays({ current }: { current: Property }) {
 
     const loadSuggested = async () => {
       try {
+        const similar = await api
+          .recommendations(current.id)
+          .then((r) => r.listings)
+          .catch(() => []);
+        if (!mounted) return;
+        if (similar.length > 0) {
+          setSuggested(similar.map(mapListingToProperty));
+          return;
+        }
+        // Recommendation service unavailable: fall back to a simple match.
         const rows = await api.hotels();
         if (!mounted) return;
         setSuggested(

@@ -5,6 +5,7 @@ import { MapPin, X } from 'lucide-react';
 import PopularStays from '@/components/features/PopularStays';
 import type { Property, SearchFilters } from '@/types';
 import { api, mapListingToProperty } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 
 export type HomeSection = {
   id: string;
@@ -58,6 +59,28 @@ export default function HomeSections({ initialSections, initialError }: HomeSect
   const [geoState, setGeoState] = useState<GeoState>('idle');
   const [error, setError] = useState(initialError);
   const [retryLoading, setRetryLoading] = useState(false);
+
+  const { userId } = useAuth();
+  const [recommended, setRecommended] = useState<{ title: string; properties: Property[] } | null>(null);
+
+  // Personal picks need the visitor's session, so they load after the static
+  // page. No loading state: if the service is down the page is simply as before.
+  useEffect(() => {
+    let active = true;
+    api
+      .recommendations()
+      .then(({ listings, personalized }) => {
+        if (!active) return;
+        setRecommended({
+          title: personalized ? 'Recommended for you' : 'Stays guests love',
+          properties: listings.map(mapListingToProperty).filter((item) => item.id),
+        });
+      })
+      .catch(() => active && setRecommended(null));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const fetchNearby = (latitude: number, longitude: number) => {
     setNearbyLoading(true);
@@ -201,6 +224,10 @@ export default function HomeSections({ initialSections, initialError }: HomeSect
           itemsPerRow={4}
         />
       ) : null}
+
+      {recommended && recommended.properties.length > 0 && (
+        <PopularStays title={recommended.title} properties={recommended.properties} viewAllHref="/search" />
+      )}
 
       {retryLoading ? (
         <>
