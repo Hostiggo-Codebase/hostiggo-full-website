@@ -2,12 +2,9 @@ import type { Metadata } from 'next';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import HeroSection from '@/components/features/HeroSection';
-import HomeSections, { type HomeSection } from '@/components/features/HomeSections';
+import HomeSections from '@/components/features/HomeSections';
 import { mapListingToProperty } from '@/lib/api';
-import {
-  getCachedLocations,
-  getCachedHotelsTeaser,
-} from '@/lib/services/cached-reference-data';
+import { getCachedNewestHotels } from '@/lib/services/cached-reference-data';
 
 export const metadata: Metadata = {
   title: 'Hostiggo | Book Homestays, Villas & Holiday Homes in India',
@@ -29,53 +26,31 @@ export const metadata: Metadata = {
 // pays a cold-start tax on the first hit after the function goes idle
 // (measured live: ~850ms TTFB cold vs ~80ms warm).
 //
-// The real fix: getCachedLocations/getCachedHotelsTeaser now read through
+// The real fix: getCachedNewestHotels reads through
 // supabaseCacheable (src/lib/supabase.ts), which doesn't force no-store --
 // unstable_cache's own revalidate window is already the freshness
-// guarantee, so the inner no-store was redundant for these two calls
-// specifically. That makes this page static-generation-safe again, so ISR
+// guarantee, so the inner no-store was redundant here. That makes this page static-generation-safe again, so ISR
 // (ready HTML served from cache, regenerated in the background) is back
 // on the table instead of a cold lambda on every idle-then-visit.
 export const revalidate = 60;
 
-// Server Component: the "Popular stays" sections are fetched here, at
-// request/build time, straight from the cached data-layer functions (no
-// client-side fetch waterfall, no extra HTTP hop through our own /api/*
-// routes). Only the geolocation-gated "near you" section -- which needs the
-// browser Geolocation API -- lives in the client child (HomeSections).
-async function loadHomeSections(): Promise<{ sections: HomeSection[]; error: boolean }> {
-  try {
-    const popularLocations = await getCachedLocations(true, 4);
-
-    const loaded = await Promise.all(
-      popularLocations.map(async (location: any) => {
-        const cityName =
-          location.district || location.lower_division_name || location.state || 'India';
-        const rows = await getCachedHotelsTeaser(location.location_id, 4);
-        return {
-          id: String(location.location_id),
-          title: `Popular stays in ${cityName}`,
-          properties: (rows || []).map(mapListingToProperty).filter((item) => item.id),
-        };
-      }),
-    );
-
-    return { sections: loaded.filter((section) => section.properties.length > 0), error: false };
-  } catch (err) {
-    console.error('[home] failed to load Supabase listings:', err);
-    return { sections: [], error: true };
-  }
-}
-
+// "Newest homestays" is the one home row read straight from the database, and
+// it ships in the page's HTML. Every other row is personal, so HomeSections
+// loads it in the browser from the recommendation service.
 export default async function HomePage() {
-  const { sections, error } = await loadHomeSections();
+  const newest = await getCachedNewestHotels(8)
+    .then((rows) => rows.map(mapListingToProperty).filter((item) => item.id))
+    .catch((err) => {
+      console.error('[home] failed to load newest listings:', err);
+      return [];
+    });
 
   return (
     <>
       <div className="min-h-screen bg-figma-cream">
         <Navbar />
         <HeroSection />
-        <HomeSections initialSections={sections} initialError={error} />
+        <HomeSections newest={newest} />
         <Footer />
       </div>
     </>

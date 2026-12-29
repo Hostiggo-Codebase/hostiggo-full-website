@@ -113,10 +113,12 @@ export default async function PublicHostProfilePage({
                   <p className="text-lg font-bold text-gray-900">{tripsResult.count ?? 0}</p>
                   <p className="text-[11px] font-medium text-gray-500">Trips</p>
                 </div>
-                <div>
-                  <p className="text-lg font-bold text-gray-900">{averageRating ? averageRating.toFixed(1) : 'New'}</p>
-                  <p className="text-[11px] font-medium text-gray-500">Rating</p>
-                </div>
+                {!!averageRating && (
+                  <div>
+                    <p className="text-lg font-bold text-gray-900">{averageRating.toFixed(1)}</p>
+                    <p className="text-[11px] font-medium text-gray-500">Rating</p>
+                  </div>
+                )}
               </div>
               <Link
                 href={`/chat?hostId=${encodeURIComponent(hostId)}`}
@@ -196,12 +198,12 @@ export default async function PublicHostProfilePage({
 
             <section className="rounded-3xl border border-gray-200 bg-white p-7 shadow-card">
               <div className="flex flex-wrap items-center gap-5">
-                <div className="flex items-center gap-2">
-                  <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-                  <span className="text-sm font-bold text-gray-900">
-                    {averageRating ? `${averageRating.toFixed(1)} average rating` : 'No ratings yet'}
-                  </span>
-                </div>
+                {!!averageRating && (
+                  <div className="flex items-center gap-2">
+                    <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+                    <span className="text-sm font-bold text-gray-900">{averageRating.toFixed(1)} average rating</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
                   <Users className="h-5 w-5 text-gray-400" />
                   {plural(reviews.length, 'guest review')}

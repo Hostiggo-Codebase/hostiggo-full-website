@@ -233,8 +233,7 @@ export default function PropertyReviewsPage() {
 
               {count === 0 ? (
                 <div className="mt-8 rounded-[22px] border border-[#e1e1e1] bg-white p-8 text-center">
-                  <Star className="mx-auto h-8 w-8 text-[#c9c9c9]" aria-hidden />
-                  <p className="mt-3 text-[17px] font-semibold">No reviews yet</p>
+                  <p className="text-[17px] font-semibold">No reviews yet</p>
                   <p className="mx-auto mt-1 max-w-[420px] text-[14px] text-[#1a1a1a]/65">
                     Only guests who have completed a stay can review, so every review here is from a real booking. Be
                     the first to stay and share your experience.

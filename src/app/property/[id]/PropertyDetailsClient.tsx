@@ -673,6 +673,13 @@ function SuggestedStays({ current }: { current: Property }) {
 
     const loadSuggested = async () => {
       try {
+        const similar = await api.similarHomes(current.id).catch(() => []);
+        if (!mounted) return;
+        if (similar.length > 0) {
+          setSuggested(similar.map(mapListingToProperty));
+          return;
+        }
+        // Recommendation service unavailable: fall back to a simple match.
         const rows = await api.hotels();
         if (!mounted) return;
         setSuggested(
@@ -753,12 +760,12 @@ function SuggestedStays({ current }: { current: Property }) {
                 {p.city}, {p.state}
               </p>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <Star className="w-2.5 h-2.5 text-amber-400 fill-amber-400" />
-                  <span className="text-[10px] font-bold text-gray-700">
-                    {p.rating > 0 ? p.rating.toFixed(1) : "New"}
-                  </span>
-                </div>
+                {p.rating > 0 && (
+                  <div className="flex items-center gap-1">
+                    <Star className="w-2.5 h-2.5 text-amber-400 fill-amber-400" />
+                    <span className="text-[10px] font-bold text-gray-700">{p.rating.toFixed(1)}</span>
+                  </div>
+                )}
                 <div>
                   <span className="text-[12px] font-extrabold text-figma-navy/90">
                     ₹{Math.round(p.price / 1000)}k
@@ -2103,16 +2110,20 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
             )}
 
             <div className="flex items-center gap-6 md:ml-auto">
-              <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                <span className="text-type-poppins-medium-18-128-03 text-gray-900">
-                  {property.rating > 0 ? property.rating.toFixed(1) : "New"}
-                </span>
-                <span className="text-type-poppins-regular-15-128-03 text-gray-500 underline underline-offset-2">
-                  {property.reviewCount} reviews
-                </span>
-              </div>
-              <div className="w-px h-10 bg-gray-200 hidden md:block" />
+              {property.rating > 0 && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
+                    <span className="text-type-poppins-medium-18-128-03 text-gray-900">
+                      {property.rating.toFixed(1)}
+                    </span>
+                    <span className="text-type-poppins-regular-15-128-03 text-gray-500 underline underline-offset-2">
+                      {property.reviewCount} {property.reviewCount === 1 ? "review" : "reviews"}
+                    </span>
+                  </div>
+                  <div className="w-px h-10 bg-gray-200 hidden md:block" />
+                </>
+              )}
               <div className="flex flex-col text-type-poppins-regular-15-128-03 text-gray-600 gap-1">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-gray-400" />{" "}
@@ -2299,7 +2310,6 @@ export default function PropertyDetailsPage({ initialRow }: { initialRow?: any }
 
           {reviews.length === 0 ? (
             <div className="py-10 text-center bg-gray-50 rounded-3xl border border-gray-200">
-              <Star className="w-10 h-10 text-gray-300 fill-gray-200 mx-auto mb-4" />
               <p className="text-type-poppins-medium-18-128-03 text-gray-800">
                 No reviews yet
               </p>

@@ -362,15 +362,17 @@ export default function InteractiveMap({
             </div>
 
             <div className="flex items-center gap-2 mb-2.5">
-              <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-0.5">
-                <StarIcon className="w-3 h-3 text-amber-500 fill-amber-500" />
-                <span className="text-[11px] font-bold text-amber-700">
-                  {selectedProperty.rating > 0 ? selectedProperty.rating.toFixed(1) : 'New'}
-                </span>
-              </div>
-              <span className="text-[11px] text-gray-400">
-                {selectedProperty.reviewCount} reviews
-              </span>
+              {selectedProperty.rating > 0 && (
+                <>
+                  <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-0.5">
+                    <StarIcon className="w-3 h-3 text-amber-500 fill-amber-500" />
+                    <span className="text-[11px] font-bold text-amber-700">{selectedProperty.rating.toFixed(1)}</span>
+                  </div>
+                  <span className="text-[11px] text-gray-400">
+                    {selectedProperty.reviewCount} {selectedProperty.reviewCount === 1 ? 'review' : 'reviews'}
+                  </span>
+                </>
+              )}
               {selectedProperty.freeCancellation && (
                 <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-0.5">
                   <CheckCircle className="w-2.5 h-2.5" /> Free cancel

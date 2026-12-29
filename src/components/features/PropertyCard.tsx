@@ -101,17 +101,17 @@ export default function PropertyCard({ property }: PropertyCardProps) {
         <p className="text-[14px] font-medium leading-[1.4] tracking-[0.003em] text-figma-ink/80 line-clamp-1 mb-2">
           {property.city}, {property.state}
         </p>
-        <div className="flex items-center gap-1.5 mb-3">
-          <Star className="w-4 h-4 text-amber-400 fill-amber-400 flex-shrink-0" />
-          <span className="text-[14px] font-medium leading-[1.4] tracking-[0.003em] text-figma-ink">
-            {property.rating > 0 ? property.rating.toFixed(1) : "New"}
-          </span>
-          {property.reviewCount > 0 && (
+        {property.rating > 0 && (
+          <div className="flex items-center gap-1.5 mb-3">
+            <Star className="w-4 h-4 text-amber-400 fill-amber-400 flex-shrink-0" />
+            <span className="text-[14px] font-medium leading-[1.4] tracking-[0.003em] text-figma-ink">
+              {property.rating.toFixed(1)}
+            </span>
             <span className="text-[14px] font-medium leading-[1.4] tracking-[0.003em] text-figma-ink/60 whitespace-nowrap">
               · {property.reviewCount} {property.reviewCount === 1 ? "review" : "reviews"}
             </span>
-          )}
-        </div>
+          </div>
+        )}
         {/* Price -- all-in per night (base + GST + Hostiggo fee + GST on
             fee), the same calculation as checkout. This used to show the
             bare weekday rate labelled "/ 2 Nights", which was neither the

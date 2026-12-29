@@ -1,157 +1,83 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MapPin, X } from 'lucide-react';
 import PopularStays from '@/components/features/PopularStays';
-import type { Property, SearchFilters } from '@/types';
-import { api, mapListingToProperty } from '@/lib/api';
+import type { Property } from '@/types';
+import { api, mapListingToProperty, type HomeFeedRow } from '@/lib/api';
+import { loadHomeFeed } from '@/lib/homeFeed';
+import { useAuth } from '@/context/AuthContext';
 
-export type HomeSection = {
-  id: string;
-  title: string;
-  properties: Property[];
-};
-
-// Default, unfiltered search -- both the "near you" and "popular cities"
-// sections go through the same api.search() stack (the same one the
-// search-results page uses), just with different destination/geo params.
-const NO_FILTERS: SearchFilters = {
-  priceMin: 0,
-  priceMax: 100000,
-  guestRating: null,
-  propertyTypes: [],
-  stayTypes: [],
-  amenities: [],
-  bedTypes: [],
-  freeCancellation: false,
-  breakfast: false,
-  parking: false,
-  wifi: false,
-  ac: false,
-  privateRoom: false,
-  sharedRoom: false,
-  doubleBed: false,
-  coupleFriendly: false,
-  familyFriendly: false,
-};
-
-type GeoState = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported';
+type GeoState = 'unknown' | 'idle' | 'requesting' | 'granted' | 'denied';
 
 // Remembers the user's choice across refreshes so the banner doesn't nag on
 // every page load -- once they've granted or denied, we respect that and
 // only ask again if they explicitly clear it (e.g. browser site data reset).
 const GEO_CHOICE_KEY = 'hostiggo:geo-choice';
 
-interface HomeSectionsProps {
-  initialSections: HomeSection[];
-  initialError: boolean;
-}
+const locate = () =>
+  new Promise<{ lat: number; lng: number }>((resolve, reject) =>
+    navigator.geolocation.getCurrentPosition(
+      // About 1 km is enough for "near you".
+      ({ coords }) => resolve({ lat: +coords.latitude.toFixed(2), lng: +coords.longitude.toFixed(2) }),
+      reject,
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60 * 60 * 1000 },
+    ),
+  );
 
-// The two "Popular stays" sections arrive pre-fetched from the Server
-// Component parent (src/app/page.tsx) -- no client fetch/waterfall for
-// them. Only the geolocation-gated "near you" section (which needs the
-// browser Geolocation API) and the error-retry path are client-side work.
-export default function HomeSections({ initialSections, initialError }: HomeSectionsProps) {
-  const [sections, setSections] = useState<HomeSection[]>(initialSections);
-  const [nearbyProperties, setNearbyProperties] = useState<Property[] | null>(null);
-  const [nearbyLoading, setNearbyLoading] = useState(false);
-  const [geoState, setGeoState] = useState<GeoState>('idle');
-  const [error, setError] = useState(initialError);
-  const [retryLoading, setRetryLoading] = useState(false);
+/** For a visitor who already said yes: their position if it comes quickly, else null. */
+const knownLocation = async () => {
+  if (!navigator.geolocation || localStorage.getItem(GEO_CHOICE_KEY) !== 'granted') return null;
+  const quickly = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000));
+  return Promise.race([locate(), quickly]).catch(() => null);
+};
 
-  const fetchNearby = (latitude: number, longitude: number) => {
-    setNearbyLoading(true);
-    api
-      .search(NO_FILTERS, '', 0, 8, { latitude, longitude })
-      .then((rows) => {
-        setNearbyProperties((rows || []).map(mapListingToProperty).filter((item) => item.id));
-      })
-      .catch((err) => {
-        console.error('[home] failed to load nearby listings:', err);
-        setNearbyProperties([]);
-      })
-      .finally(() => setNearbyLoading(false));
-  };
+const viewAllHref = (row: HomeFeedRow) =>
+  row.city ? `/search?destination=${encodeURIComponent(row.city)}` : '/search';
+
+export default function HomeSections({ newest }: { newest: Property[] }) {
+  const { userId, loading } = useAuth();
+  // The user id is known before the profile has loaded; don't wait for the profile.
+  const viewerKnown = !loading || Boolean(userId);
+  const [rows, setRows] = useState<HomeFeedRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [geoState, setGeoState] = useState<GeoState>('unknown');
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setRows(await loadHomeFeed(userId, knownLocation));
+    } catch (err) {
+      console.error('[home] recommendations unavailable:', err);
+      setFailed(true);
+    }
+  }, [userId]);
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setGeoState('unsupported');
-      return;
-    }
-    const storedChoice = localStorage.getItem(GEO_CHOICE_KEY);
-    if (storedChoice === 'denied') {
-      setGeoState('denied');
-      return;
-    }
-    if (storedChoice === 'granted') {
-      setGeoState('requesting');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setGeoState('granted');
-          fetchNearby(pos.coords.latitude, pos.coords.longitude);
-        },
-        (err) => {
-          // Permission was revoked outside the app (browser settings) --
-          // fall back to asking again rather than getting stuck.
-          console.warn('[home] stored geo grant no longer valid:', err.message);
-          localStorage.removeItem(GEO_CHOICE_KEY);
-          setGeoState('idle');
-        },
-        { enableHighAccuracy: false, timeout: 10000 },
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (viewerKnown) void load();
+  }, [viewerKnown, load]);
+
+  useEffect(() => {
+    const choice = localStorage.getItem(GEO_CHOICE_KEY);
+    setGeoState(choice === 'granted' || choice === 'denied' ? choice : navigator.geolocation ? 'idle' : 'denied');
   }, []);
 
-  const requestNearbyStays = () => {
-    if (!navigator.geolocation) {
-      setGeoState('unsupported');
-      return;
-    }
+  const showNearby = async () => {
     setGeoState('requesting');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        localStorage.setItem(GEO_CHOICE_KEY, 'granted');
-        setGeoState('granted');
-        fetchNearby(pos.coords.latitude, pos.coords.longitude);
-      },
-      (err) => {
-        console.warn('[home] geolocation denied/failed:', err.message);
-        localStorage.setItem(GEO_CHOICE_KEY, 'denied');
-        setGeoState('denied');
-      },
-      { enableHighAccuracy: false, timeout: 10000 },
-    );
+    try {
+      const near = await locate();
+      localStorage.setItem(GEO_CHOICE_KEY, 'granted');
+      setRows(await api.homeFeed(near));
+      setGeoState('granted');
+    } catch (err) {
+      console.warn('[home] could not use the location:', err);
+      const refused = typeof GeolocationPositionError !== 'undefined' && err instanceof GeolocationPositionError && err.code === err.PERMISSION_DENIED;
+      if (refused) localStorage.setItem(GEO_CHOICE_KEY, 'denied');
+      setGeoState(refused ? 'denied' : 'idle');
+    }
   };
 
-  // Fallback client-side refetch, only used if the server-side fetch failed
-  // (initialError) and the user clicks "Try again" -- normal loads never
-  // hit this path since sections already arrive populated from the server.
-  const retryLoad = async () => {
-    setRetryLoading(true);
-    setError(false);
-    try {
-      const popularLocations = await api.locations(4, undefined, true);
-      const loaded = await Promise.all(
-        popularLocations.map(async (location: any) => {
-          const cityName =
-            location.district || location.lower_division_name || location.state || 'India';
-          const rows = await api.hotelsByLocation(location.location_id, 4);
-          return {
-            id: String(location.location_id),
-            title: `Popular stays in ${cityName}`,
-            properties: (rows || []).map(mapListingToProperty).filter((item) => item.id),
-          };
-        }),
-      );
-      setSections(loaded.filter((section) => section.properties.length > 0));
-    } catch (err) {
-      console.error('[home] retry failed to load Supabase listings:', err);
-      setError(true);
-    } finally {
-      setRetryLoading(false);
-    }
-  };
+  const waiting = !rows && !failed;
 
   return (
     <div className="container-main py-8 space-y-10">
@@ -165,7 +91,7 @@ export default function HomeSections({ initialSections, initialError }: HomeSect
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
-              onClick={requestNearbyStays}
+              onClick={showNearby}
               className="bg-figma-navy hover:bg-figma-navy/90 text-white text-[13px] font-semibold px-4 py-2 rounded-xl transition-colors"
             >
               Use my location
@@ -187,64 +113,35 @@ export default function HomeSections({ initialSections, initialError }: HomeSect
         </div>
       )}
 
-      {geoState === 'requesting' || nearbyLoading ? (
-        <PopularStays
-          title="Finding homestays near you..."
-          properties={[]}
-          isLoading={true}
-          itemsPerRow={4}
-        />
-      ) : geoState === 'granted' && nearbyProperties && nearbyProperties.length > 0 ? (
-        <PopularStays
-          title="Homestays near you"
-          properties={nearbyProperties}
-          itemsPerRow={4}
-        />
-      ) : null}
+      {geoState === 'requesting' && <PopularStays title="Finding homestays near you..." properties={[]} isLoading />}
 
-      {retryLoading ? (
+      {waiting && (
         <>
-          <PopularStays
-            title="Popular stays loading..."
-            properties={[]}
-            isLoading={true}
-            itemsPerRow={4}
-          />
-          <PopularStays
-            title="Popular stays loading..."
-            properties={[]}
-            isLoading={true}
-            itemsPerRow={4}
-          />
+          <PopularStays title="Finding stays for you..." properties={[]} isLoading />
+          <PopularStays title="Popular stays" properties={[]} isLoading />
         </>
-      ) : sections.length === 0 ? (
-        <>
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-card py-16 px-6 text-center">
-            <p className="text-4xl mb-3">{error ? '😕' : '🏠'}</p>
-            <h2 className="text-lg font-bold text-gray-800 mb-1">
-              {error ? "We couldn't load stays right now" : 'No stays to show yet'}
-            </h2>
-            <p className="text-sm text-gray-500 mb-6">
-              {error
-                ? 'Something went wrong reaching our listings. Please try again.'
-                : 'Check back soon. New homestays are added regularly.'}
-            </p>
-            {error && (
-              <button onClick={retryLoad} className="btn-primary">
-                Try again
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
-        <>
-          {sections.slice(0, 2).map((section) => (
-            <PopularStays key={section.id} title={section.title} properties={section.properties} />
-          ))}
-          {sections.slice(2).map((section) => (
-            <PopularStays key={section.id} title={section.title} properties={section.properties} />
-          ))}
-        </>
+      )}
+
+      {rows?.map((row) => (
+        <PopularStays
+          key={`${row.kind}-${row.city ?? ''}`}
+          title={row.title}
+          properties={row.listings.map(mapListingToProperty)}
+          viewAllHref={viewAllHref(row)}
+        />
+      ))}
+
+      {newest.length > 0 && <PopularStays title="Newest homestays" properties={newest} viewAllHref="/search" />}
+
+      {failed && newest.length === 0 && (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-card py-16 px-6 text-center">
+          <p className="text-4xl mb-3">😕</p>
+          <h2 className="text-lg font-bold text-gray-800 mb-1">We couldn&apos;t load stays right now</h2>
+          <p className="text-sm text-gray-500 mb-6">Something went wrong reaching our listings. Please try again.</p>
+          <button onClick={() => void load()} className="btn-primary">
+            Try again
+          </button>
+        </div>
       )}
     </div>
   );
