@@ -115,6 +115,36 @@ export const HotelServiceApi = {
     return data;
   },
 
+  // The home page's "Newest homestays" row. Only reached via
+  // getCachedNewestHotels -- supabaseCacheable, see note on getHotels above.
+  getNewestHotels: async (limit: number): Promise<ListingRow[]> => {
+    const { data, error } = await supabaseCacheable
+      .from('listings')
+      .select(
+        `
+        listing_id,
+        title,
+        price_weekday,
+        location_id,
+        locations (state, district),
+        listing_media!inner (media_url, is_cover),
+        review (review_id, rating)
+      `,
+      )
+      .eq('is_active', true)
+      .is('delisted_at', null)
+      .eq('listing_media.is_cover', true)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      console.error('Fetch error (getNewestHotels):', error);
+      throw error;
+    }
+
+    return (data || []) as unknown as ListingRow[];
+  },
+
   getHotelsByLocationId: async (
     locationId: number,
     limit: number = 4,

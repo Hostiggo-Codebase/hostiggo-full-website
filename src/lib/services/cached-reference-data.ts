@@ -37,6 +37,12 @@ export const getCachedLocations = unstable_cache(
   { revalidate: 3600, tags: ["reference"] },
 );
 
+export const getCachedNewestHotels = unstable_cache(
+  async (limit: number) => await HotelServiceApi.getNewestHotels(limit),
+  ["hotels-newest"],
+  { revalidate: 60, tags: ["hotels-teaser"] },
+);
+
 export const getCachedHotelsTeaser = unstable_cache(
   async (locationId: number | null, limit: number) =>
     locationId

@@ -427,6 +427,14 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const isUuid = (value?: string) =>
   Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
 
+export interface HomeFeedRow {
+  kind: string;
+  title: string;
+  city: string | null;
+  state: string | null;
+  listings: any[];
+}
+
 export const api = {
   notifications: () => request<NotificationRow[]>("/api/notifications"),
   markNotificationsRead: (ids: number[]) =>
@@ -445,13 +453,12 @@ export const api = {
   getUser: (userId: string) =>
     request<CurrentUser | null>(`/api/users?userId=${encodeURIComponent(userId)}`),
   hotels: () => request<any[]>("/api/hotels"),
-  /** Homes picked for the signed-in guest, or homes like one listing. Empty when unavailable. */
-  recommendations: (similarTo?: string) =>
-    request<{ listings: any[]; personalized: boolean }>(
-      `/api/recommendations${similarTo ? `?similarTo=${encodeURIComponent(similarTo)}` : ""}`,
-    ),
-  hotelsByLocation: (locationId: string | number, limit = 4) =>
-    request<any[]>(`/api/hotels?locationId=${locationId}&limit=${limit}`),
+  /** Homes like one listing. Empty when the recommendation service is unavailable. */
+  similarHomes: (listingId: string) =>
+    request<any[]>(`/api/recommendations?similarTo=${encodeURIComponent(listingId)}`),
+  /** The home page's recommendation rows: a new mix on every call. */
+  homeFeed: (near?: { lat: number; lng: number } | null) =>
+    request<HomeFeedRow[]>(`/api/home-feed${near ? `?lat=${near.lat}&lng=${near.lng}` : ""}`),
   hostListings: async (
     userId: string,
     offset: number = 0,

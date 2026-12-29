@@ -21,12 +21,13 @@ afterEach(() => {
 
 describe("fetchRecommendations", () => {
   it("sends the service token in the header and the user in the query", async () => {
-    fetchMock.mockResolvedValue(Response.json({ data: [{ listing_id: 1 }], personalized: true }));
-    const result = await fetchRecommendations("/recommendations", { userId: "u1", limit: 8 });
+    fetchMock.mockResolvedValue(Response.json({ rows: [1] }));
+    const result = await fetchRecommendations("/home", { user_id: "u1", lat: null }, "visitor");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe("https://rec.example/recommendations?limit=8&user_id=u1");
+    expect(String(url)).toBe("https://rec.example/home?user_id=u1");
     expect(init.headers.Authorization).toBe("Bearer secret");
-    expect(result?.data).toHaveLength(1);
+    expect(init.headers["X-Visitor"]).toBe("visitor");
+    expect(result).toEqual({ rows: [1] });
   });
 
   it("returns null without calling out when it isn't configured", async () => {
@@ -38,9 +39,9 @@ describe("fetchRecommendations", () => {
   it.each([
     ["an error status", () => Promise.resolve(new Response("no", { status: 503 }))],
     ["a network failure", () => Promise.reject(new Error("timeout"))],
-    ["an unexpected body", () => Promise.resolve(Response.json({ detail: "x" }))],
+    ["a broken body", () => Promise.resolve(new Response("<html>"))],
   ])("returns null on %s", async (_name, reply) => {
     fetchMock.mockImplementation(reply);
-    expect(await fetchRecommendations("/recommendations", { limit: 8 })).toBeNull();
+    expect(await fetchRecommendations("/home", {})).toBeNull();
   });
 });
